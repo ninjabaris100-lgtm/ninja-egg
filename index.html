@@ -110,61 +110,55 @@ function start(){if(playing||running)return;running=true;$('start').disabled=tru
 function add(n){coins+=n;update();if(coins>=TARGET&&!playing){pause();coins-=TARGET;update();playRandom()}}
 function playClip(file, afterClip=null, label=''){
  const v=$('player'),hold=$('frameHold');
- // Bir devam klibine geçerken ekrandaki son gerçek kareyi sakla.
- // Yeni dosya hazırlanırken siyah ekran yerine bu kare görünür.
+ // Yeni klip hazırlanırken son görüntüyü koru.
  try{
    if(v.readyState>=2&&v.videoWidth>0&&v.videoHeight>0){
-     const c=document.createElement('canvas');
-     c.width=v.videoWidth;c.height=v.videoHeight;
+     const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;
      c.getContext('2d').drawImage(v,0,0,c.width,c.height);
-     hold.src=c.toDataURL('image/jpeg',0.88);
-     hold.style.display='block';
+     hold.src=c.toDataURL('image/jpeg',0.88);hold.style.display='block';
    }
  }catch(e){}
  const clipUrl=URL.createObjectURL(file);
- if(url)URL.revokeObjectURL(url);
- url=clipUrl;
- v.pause();
- v.controls=false;v.muted=false;
- v.classList.toggle('avaramu-music-vertical', /^avaramu_muzigi\.mp4$/i.test(file.name));
- v.style.display='block';
- v.style.opacity='0';
- $('videoStatus').style.display='block';
- $('videoStatus').textContent='Video hazırlanıyor…';
- let revealed=false,frameCallbackId=null;
- const retryPlayback=()=>{
-   if(revealed)return;
-   v.muted=false;
-   const retry=v.play();
-   if(retry&&retry.catch)retry.catch(()=>{
-     v.muted=true;
-     v.play().then(()=>{$('videoStatus').textContent='Video başladı (sessiz). Ses için ekrana tekrar dokun.';})
-       .catch(err=>{$('videoStatus').textContent='Video açılamadı: '+(err&&err.message?err.message:'oynatma hatası');});
-   });
- };
- $('mainStage').onclick=retryPlayback;
- $('videoStatus').onclick=retryPlayback;
- $('videoStatus').style.cursor='pointer';
+ if(url)URL.revokeObjectURL(url);url=clipUrl;
+ v.pause();v.controls=false;v.muted=false;
+ v.classList.toggle('avaramu-music-vertical',/^avaramu_muzigi\.mp4$/i.test(file.name));
+ v.style.display='block';v.style.opacity='0';
+ $('videoStatus').style.display='block';$('videoStatus').style.cursor='pointer';
  $('videoStatus').textContent='Video hazırlanıyor… Ekrana dokunarak başlatabilirsin.';
- v.onerror=()=>{if(!revealed){const e=v.error;$('videoStatus').textContent='Video okunamadı. Dosya biçimi/codec desteklenmiyor olabilir. Hata: '+(e?e.code:'bilinmiyor');}};
+ let revealed=false,failed=false,frameCallbackId=null;
  const revealVideo=()=>{
-   if(revealed)return;
+   if(revealed||failed)return;
    revealed=true;playing=true;
    $('mainStage').onclick=null;$('videoStatus').onclick=null;$('videoStatus').style.cursor='default';
    document.body.classList.add('video-playing');
    $('egg').style.display='none';$('note').style.display='none';
-   v.style.display='block';v.style.opacity='1';
-   hold.style.display='none';hold.removeAttribute('src');
-   $('videoStatus').textContent=label || ('🐾 Sürpriz: '+file.name+' · Kalan havuz: '+deck.length+' video');
+   v.style.display='block';v.style.opacity='1';hold.style.display='none';hold.removeAttribute('src');
+   $('videoStatus').textContent=label||('🐾 Sürpriz: '+file.name+' · Kalan havuz: '+deck.length+' video');
  };
- const waitForRealFrame=()=>{
-   if(typeof v.requestVideoFrameCallback==='function'){
-     frameCallbackId=v.requestVideoFrameCallback(()=>revealVideo());
-   }else{
-     v.addEventListener('playing',()=>{
-       requestAnimationFrame(()=>requestAnimationFrame(revealVideo));
-     },{once:true});
+ const recover=(message)=>{
+   if(revealed||failed)return;failed=true;
+   if(frameCallbackId!==null&&typeof v.cancelVideoFrameCallback==='function'){
+     try{v.cancelVideoFrameCallback(frameCallbackId)}catch(e){}
    }
+   v.pause();v.onended=null;v.onerror=null;v.style.opacity='1';v.style.display='none';
+   document.body.classList.remove('video-playing');$('egg').style.display='block';$('note').style.display='block';
+   hold.style.display='none';hold.removeAttribute('src');playing=false;
+   $('videoStatus').style.display='block';$('videoStatus').textContent=message;
+   // Hatalı/uyumsuz klip bütün oyunu kilitlemesin; yeni tur sayacı devam etsin.
+   remaining=ROUND;update();$('note').textContent='VİDEO ATLANDI · YENİ TUR';
+   if(!running)start();
+ };
+ const retryPlayback=()=>{
+   v.muted=false;
+   const p=v.play();
+   if(p&&p.catch)p.catch(err=>{
+     $('videoStatus').textContent='Otomatik oynatma engellendi. Başlatmak için ekrana tekrar dokun.';
+   });
+ };
+ $('mainStage').onclick=retryPlayback;$('videoStatus').onclick=retryPlayback;
+ v.onerror=()=>{
+   const e=v.error;
+   recover('Video okunamadı: '+file.name+' · '+(e?'Medya hata kodu '+e.code:'dosya açılamadı')+'. Dosya MP4 olsa da codec uyumsuz olabilir. Yeni tur devam ediyor.');
  };
  v.onended=()=>{
    if(frameCallbackId!==null&&typeof v.cancelVideoFrameCallback==='function'){
@@ -173,17 +167,21 @@ function playClip(file, afterClip=null, label=''){
    if(afterClip){const next=afterClip;v.onended=null;next();}
    else finish();
  };
- v.src=clipUrl;
- v.load();
- waitForRealFrame();
+ // Oynatma gerçekten başladığında görünümü aç. Kullanıcı dokunuşuyla başlayan
+ // oynatma da aynı yolu izler; böylece autoplay engeli ekranda takılı bırakmaz.
+ v.addEventListener('playing',()=>{
+   if(typeof v.requestVideoFrameCallback==='function'){
+     frameCallbackId=v.requestVideoFrameCallback(()=>revealVideo());
+   }else requestAnimationFrame(()=>requestAnimationFrame(revealVideo));
+ },{once:true});
+ v.src=clipUrl;v.load();
  const p=v.play();
  if(p&&p.catch)p.catch(()=>{
+   // Önce sessiz otomatik oynatmayı dene. Başarırsa playing olayı videoyu gösterir.
    v.muted=true;
-   v.play().then(()=>{
-     $('videoStatus').textContent='🎵 '+file.name+' · Ses için ekrana bir kez dokun.';
-   }).catch(()=>{
-     $('videoStatus').textContent='Videoyu başlatmak için ekrana dokun.';
-     v.addEventListener('playing',revealVideo,{once:true});
+   const mutedPlay=v.play();
+   if(mutedPlay&&mutedPlay.catch)mutedPlay.catch(()=>{
+     $('videoStatus').textContent='Video hazır. Oynatmak için bu alana dokun.';
    });
  });
 }
