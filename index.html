@@ -33,8 +33,13 @@ body.video-playing .giftPrompt,body.video-playing .topStats,body.video-playing .
 #fullBtn{background:linear-gradient(100deg,#8b5cf6,#4f8cff);font-size:25px;line-height:1;padding:9px 12px;min-width:48px}
 .management{margin-top:12px;margin-bottom:16px}
 body.video-playing .stage:after{display:none}
+
+.waitLayer{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:cover;border-radius:14px;background:#171b3a;opacity:0;z-index:2;transition:opacity .12s linear}
+.waitLayer.active{opacity:1;z-index:3}
+#mainStage .egg,#mainStage .platform,#mainStage .smokeFx,#mainStage .note{display:none!important}
+#phase{display:none!important}
 </style></head><body><main>
-<div style="display:flex;align-items:center;justify-content:space-between;padding:4px 3px"><h1 style="text-align:left;margin:0;font-size:23px">🥚 NINJABOX EGG</h1><button id="fullBtn" aria-label="Tam ekran" title="Tam ekran" style="width:auto;margin:0">⛶</button></div>
+<div style="display:flex;align-items:center;justify-content:space-between;padding:4px 3px 8px"><h1 style="text-align:left;margin:0 0 0 10px;font-size:23px">🥚 NINJABOX EGG</h1><button id="fullBtn" aria-label="Tam ekran" title="Tam ekran" style="width:auto;margin:0;font-size:23px;padding:10px 13px;min-width:54px">⛶</button></div>
 
 <section class="panel" id="mainPanel">
 <div class="topStats">
@@ -42,7 +47,7 @@ body.video-playing .stage:after{display:none}
   <div class="topCoins"><small>🎁 BİRİKEN COIN</small><b><span id="coins">0</span><i> / 50</i></b></div>
 </div>
 <div class="giftStrip" aria-label="Desteklenen hediyeler"><div class="giftIcon"><b>🌹</b><small>Gül</small></div><div class="giftIcon"><b>🎶</b><small>TikTok</small></div><div class="giftIcon"><b>🥴</b><small>Aşırı tepki</small></div><div class="giftIcon"><b>🧴</b><small>Parfüm</small></div><div class="giftIcon"><b>🍩</b><small>Donat</small></div><div class="giftIcon"><b>🥳</b><small>Bravo</small></div></div>
-<div class="stage smoke" id="mainStage"><video id="waitVideo" muted playsinline webkit-playsinline preload="auto"></video><div class="smokeFx"></div><div class="note" id="note">HAFİF DUMAN</div><div class="egg" id="egg"></div><div class="platform"></div><video id="player" playsinline webkit-playsinline preload="auto" style="display:none;width:100%;height:100%;object-fit:contain;background:#000;border-radius:14px"></video><img id="frameHold" alt="" style="display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:5;background:#000"></div>
+<div class="stage smoke" id="mainStage"><video id="waitVideo" class="waitLayer active" muted playsinline webkit-playsinline preload="auto"></video><video id="waitVideoNext" class="waitLayer" muted playsinline webkit-playsinline preload="auto"></video><div class="smokeFx" aria-hidden="true"></div><div class="note" id="note" hidden></div><div class="egg" id="egg" hidden></div><div class="platform" hidden></div><video id="player" playsinline webkit-playsinline preload="auto" style="display:none;width:100%;height:100%;object-fit:contain;background:#000;border-radius:14px"></video><img id="frameHold" alt="" style="display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:5;background:#000"></div>
 <div class="phase" id="phase">İlk 60 saniye · Hafif duman</div><div class="bar"><div id="bar"></div></div>
 <div class="goalLine">50 coin tamamlandığında sürpriz açılır ✨</div>
 </section>
@@ -64,12 +69,8 @@ let waitIndex=-1;
 function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function shuffle(a){let b=[...a];for(let i=b.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
 function update(){
- $('timer').textContent=fmt(remaining);$('coins').textContent=coins;$('bar').style.width=((ROUND-remaining)/ROUND*100)+'%';
- const elapsed=ROUND-remaining,stage=$('mainStage'),egg=$('egg');
- stage.classList.remove('smoke','crack','shake');
- if(elapsed<60){$('phase').textContent='1. DÖNGÜ · HAFİF DUMAN';$('note').textContent='HAFİF DUMAN';stage.classList.add('smoke');egg.style.animation='breathe 3s infinite'}
- else if(elapsed<120){$('phase').textContent='2. DÖNGÜ · ÇATLAMA VE DUMAN';$('note').textContent='ÇATLAKLAR OLUŞUYOR';stage.classList.add('crack','smoke');egg.style.animation='breathe 1.8s infinite'}
- else{$('phase').textContent='3. DÖNGÜ · SALLANMA VE ÇATLAKLAR';$('note').textContent='YUMURTA SALLANIYOR';stage.classList.add('crack','shake','smoke');egg.style.animation='shake .42s infinite'}
+ $('timer').textContent=fmt(remaining);$('coins').textContent=coins;
+ $('bar').style.width=((ROUND-remaining)/ROUND*100)+'%';
 }
 function normName(name){
  return name.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -130,23 +131,39 @@ function setFiles(list){
  ].join(' · ')||'Uygun dosya bulunamadı. Dosya adlarını kontrol et.';
 }
 
+let waitCurrent=0,waitReady=false,waitSwapTimer=null;
 function setWaitingClip(index){
- const w=$('waitVideo');if(!w||index===waitIndex)return;
- waitIndex=index;const item=WAIT_FILES[index];
- if(!item)return;
- w.pause();w.src=item.url;w.muted=true;w.loop=false;w.playsInline=true;w.load();
- const play=()=>{const p=w.play();if(p&&p.catch)p.catch(()=>{});};
- w.addEventListener('canplay',play,{once:true});w.onerror=()=>{const n=$('note');if(n)n.textContent='BEKLEME VİDEOSU YÜKLENİYOR';};
+ if(index===waitIndex && waitReady)return;
+ const item=WAIT_FILES[index];if(!item)return;
+ waitIndex=index;waitReady=false;
+ const current=$(waitCurrent===0?'waitVideo':'waitVideoNext');
+ const next=$(waitCurrent===0?'waitVideoNext':'waitVideo');
+ next.pause();next.removeAttribute('src');next.load();
+ next.src=item.url;next.muted=true;next.loop=false;next.playsInline=true;next.preload='auto';
+ const activate=()=>{
+   if(waitReady||index!==waitIndex)return;
+   waitReady=true;
+   const p=next.play();
+   if(p&&p.catch)p.catch(()=>{});
+   next.classList.add('active');current.classList.remove('active');
+   waitCurrent=waitCurrent===0?1:0;
+   // Keep the old layer available until the new one has painted.
+   setTimeout(()=>{current.pause();},180);
+ };
+ next.addEventListener('canplay',activate,{once:true});
+ next.addEventListener('error',()=>{waitReady=false;}, {once:true});
+ next.load();
+ if(next.readyState>=3)activate();
 }
 function syncWaitingVideo(){
  const elapsed=ROUND-remaining,index=Math.floor(elapsed/10)%6;
  setWaitingClip(index);
 }
-function pause(){running=false;clearInterval(interval);interval=null;$('start').disabled=false;$('waitVideo').pause()}
-function start(){if(playing||running)return;running=true;$('start').disabled=true;syncWaitingVideo();$('waitVideo').play().catch(()=>{});interval=setInterval(()=>{remaining--;update();syncWaitingVideo();if(remaining<=0){pause();if(coins>=TARGET){coins-=TARGET;update();playRandom()}else{remaining=ROUND;update();$('note').textContent='YENİ TUR · COIN KORUNDU';start()}}},1000)}
+function pause(){running=false;clearInterval(interval);interval=null;$('start').disabled=false;$('waitVideo').pause();$('waitVideoNext').pause()}
+function start(){if(playing||running)return;running=true;$('start').disabled=true;syncWaitingVideo();const activeWait=$(waitCurrent===0?'waitVideo':'waitVideoNext');activeWait.play().catch(()=>{});interval=setInterval(()=>{remaining--;update();syncWaitingVideo();if(remaining<=0){pause();if(coins>=TARGET){coins-=TARGET;update();playRandom()}else{remaining=ROUND;update();start()}}},1000)}
 function add(n){coins+=n;update();if(coins>=TARGET&&!playing){pause();coins-=TARGET;update();playRandom()}}
 function playClip(file, afterClip=null, label=''){
- const v=$('player'),hold=$('frameHold');$('waitVideo').pause();
+ const v=$('player'),hold=$('frameHold');$('waitVideo').pause();$('waitVideoNext').pause();
  // Klipler arasında son sağlam video karesini tut; bitiş anındaki siyah
  // kareyi veya alttaki yumurta platformunu göstermemek için önceden sakla.
  try{
@@ -168,7 +185,7 @@ function playClip(file, afterClip=null, label=''){
  url=clipUrl;
  v.pause();v.removeAttribute('src');v.crossOrigin='anonymous';v.controls=false;v.muted=false;v.preload='auto';
  v.classList.toggle('avaramu-music-vertical',/^avaramu_muzigi\.mp4$/i.test(file.name));
- v.style.display='block';v.style.opacity='0';
+ v.style.display='block';v.style.opacity='0';hold.style.display='none';
  $('videoStatus').style.display='block';$('videoStatus').style.cursor='pointer';
  $('videoStatus').textContent='Video hazırlanıyor… Ekrana dokunarak başlatabilirsin.';
  let revealed=false,failed=false,frameCallbackId=null;
@@ -277,9 +294,14 @@ function playRandom(){
  }
 }
 function finish(){
- if(!playing)return;playing=false;document.body.classList.remove('video-playing');$('player').onended=null;$('player').pause();$('player').removeAttribute('src');$('player').load();$('player').style.display='none';$('player').style.opacity='1';$('player').muted=false;
- $('egg').style.display='block';$('note').style.display='block';$('videoStatus').style.display='none';
- remaining=ROUND;waitIndex=-1;update();$('note').textContent='YENİ YUMURTA';start();
+ if(!playing)return;
+ playing=false;document.body.classList.remove('video-playing');
+ const v=$('player');v.onended=null;v.pause();v.removeAttribute('src');v.load();v.style.display='none';v.style.opacity='1';v.muted=false;
+ const hold=$('frameHold');hold.style.display='none';hold.removeAttribute('src');
+ lastFrameData='';lastFrameAt=0;
+ $('videoStatus').style.display='none';
+ remaining=ROUND;waitIndex=-1;waitReady=false;update();
+ setWaitingClip(0);start();
 }
 setFiles(REMOTE_FILES);setWaitingClip(0);
 $('player').addEventListener('timeupdate',()=>{
@@ -307,5 +329,5 @@ function toggleFullscreen(){
 }
 $('fullBtn').onclick=toggleFullscreen;
 $('start').onclick=()=>{start();};
-$('pause').onclick=pause;$('add').onclick=()=>add(10);$('reset').onclick=()=>{pause();playing=false;document.body.classList.remove('video-playing');$('player').pause();$('player').removeAttribute('src');$('player').load();$('player').style.display='none';$('player').style.opacity='1';$('player').muted=false;$('frameHold').style.display='none';$('frameHold').removeAttribute('src');lastFrameData='';lastFrameAt=0;waitIndex=-1;$('waitVideo').pause();$('waitVideo').currentTime=0;$('egg').style.display='block';$('note').style.display='block';$('videoStatus').style.display='none';coins=0;remaining=ROUND;update();setWaitingClip(0)};document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)document.body.classList.add('fullscreen');else if(!document.body.dataset.cssFullscreen)document.body.classList.remove('fullscreen')});$('fullBtn').addEventListener('click',()=>{document.body.dataset.cssFullscreen=document.body.classList.contains('fullscreen')?'1':'';});update();
+$('pause').onclick=pause;$('add').onclick=()=>add(10);$('reset').onclick=()=>{pause();playing=false;document.body.classList.remove('video-playing');$('player').pause();$('player').removeAttribute('src');$('player').load();$('player').style.display='none';$('player').style.opacity='1';$('player').muted=false;$('frameHold').style.display='none';$('frameHold').removeAttribute('src');lastFrameData='';lastFrameAt=0;waitIndex=-1;$('waitVideo').pause();$('waitVideo').currentTime=0;$('frameHold').style.display='none';$('frameHold').removeAttribute('src');lastFrameData='';lastFrameAt=0;$('videoStatus').style.display='none';coins=0;remaining=ROUND;update();setWaitingClip(0)};document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)document.body.classList.add('fullscreen');else if(!document.body.dataset.cssFullscreen)document.body.classList.remove('fullscreen')});$('fullBtn').addEventListener('click',()=>{document.body.dataset.cssFullscreen=document.body.classList.contains('fullscreen')?'1':'';});update();
 </script></body></html>
