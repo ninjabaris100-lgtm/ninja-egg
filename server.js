@@ -67,7 +67,9 @@ function connectTikTok() {
     const giftId = data.giftId ?? details.giftId ?? details.id ?? null;
     const diamondCount = Number(details.diamondCount ?? details.diamond_count ?? data.diamondCount ?? data.diamond_count ?? 0);
     const repeatCount = Math.max(1, Number(data.repeatCount || 1));
-    const giftType = Number(data.giftType || 0);
+    // tiktok-live-connector v2.5.0 exposes giftType inside giftDetails.
+    // Some payload variants expose it as gift.type instead.
+    const giftType = Number(data.giftDetails?.giftType ?? data.gift?.type ?? data.giftType ?? 0);
     const repeatEnd = data.repeatEnd;
     const eventId = data.common?.msgId || data.common?.messageId || data.msgId || data.eventId || data.logId || null;
     cleanOldIds();
@@ -75,7 +77,9 @@ function connectTikTok() {
     if (eventId) recentGiftEventIds.set(String(eventId), Date.now());
 
     // Seri hediyelerde yalnızca tamamlanmış serinin son olayı sayılır.
-    if (giftType === 1 && repeatEnd === false) return;
+    // Streak gifts send intermediate cumulative updates and a final update.
+    // repeatEnd may be boolean or numeric depending on payload version.
+    if (giftType === 1 && repeatEnd !== true && repeatEnd !== 1) return;
     const coinAmount = Math.max(0, Math.round(diamondCount * repeatCount));
     console.log("GIFT:", username, giftName, "birim:", diamondCount, "adet:", repeatCount, "toplam:", coinAmount);
     if (!coinAmount) {
