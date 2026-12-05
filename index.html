@@ -122,9 +122,9 @@ function playClip(file, afterClip=null, label=''){
    $('videoStatus').style.display='block'; $('videoStatus').textContent='Video dosyası boş veya okunamıyor. Klasörü yeniden seç.';
    playing=false; remaining=ROUND; update(); if(!running)start(); return;
  }
- // Railway/Android dosya seçicisinde File.type boş gelebiliyor; MP4 MIME türünü sabitle.
- const mp4Blob=new Blob([file],{type:'video/mp4'});
- const clipUrl=URL.createObjectURL(mp4Blob);
+ // Seçilen orijinal File nesnesini doğrudan kullan. Blob'a yeniden sarmak
+ // bazı Android/Chromium medya kaynaklarında codec algılamasını bozabiliyor.
+ const clipUrl=URL.createObjectURL(file);
  if(url){try{URL.revokeObjectURL(url)}catch(e){}} url=clipUrl;
  v.pause();v.removeAttribute('src');v.controls=false;v.muted=false;v.preload='auto';
  v.classList.toggle('avaramu-music-vertical',/^avaramu_muzigi\.mp4$/i.test(file.name));
