@@ -152,7 +152,7 @@ function playClip(file, afterClip=null, label=''){
    v.muted=false;
    const p=v.play();
    if(p&&p.catch)p.catch(err=>{
-     $('videoStatus').textContent='Otomatik oynatma engellendi. Başlatmak için ekrana tekrar dokun.';
+     $('videoStatus').textContent='Oynatma hatası: '+(err?.name||'Bilinmiyor')+' · '+(err?.message||'Ayrıntı yok')+' · Hazır durum: '+v.readyState+'. Tekrar dokun.';
    });
  };
  $('mainStage').onclick=retryPlayback;$('videoStatus').onclick=retryPlayback;
@@ -174,14 +174,16 @@ function playClip(file, afterClip=null, label=''){
      frameCallbackId=v.requestVideoFrameCallback(()=>revealVideo());
    }else requestAnimationFrame(()=>requestAnimationFrame(revealVideo));
  },{once:true});
- v.src=clipUrl;v.load();
+ v.src=clipUrl;
+ // load() çağrısı bazı mobil Chromium sürümlerinde kullanıcı etkileşimiyle
+ // başlatılan play isteğini iptal edebildiğinden burada çağrılmıyor.
  const p=v.play();
  if(p&&p.catch)p.catch(()=>{
    // Önce sessiz otomatik oynatmayı dene. Başarırsa playing olayı videoyu gösterir.
    v.muted=true;
    const mutedPlay=v.play();
-   if(mutedPlay&&mutedPlay.catch)mutedPlay.catch(()=>{
-     $('videoStatus').textContent='Video hazır. Oynatmak için bu alana dokun.';
+   if(mutedPlay&&mutedPlay.catch)mutedPlay.catch(mutedErr=>{
+     $('videoStatus').textContent='Sessiz oynatma da başarısız: '+(mutedErr?.name||'Bilinmiyor')+' · '+(mutedErr?.message||'Ayrıntı yok')+' · readyState '+v.readyState+'. Bu alana dokun.';
    });
  });
 }
