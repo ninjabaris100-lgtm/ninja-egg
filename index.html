@@ -59,13 +59,14 @@ body.video-playing .rewardLayer.rewardLoading{opacity:0!important;z-index:10003!
 <section class="panel management">
 <b>⚙️ Yönetim paneli</b>
 <div class="grid"><button id="start">▶ Geri sayımı başlat</button><button class="secondary" id="pause">Ⅱ Duraklat</button><button class="gold" id="add">+ 10 coin test et</button><button class="secondary" id="reset">Sıfırla</button></div>
-<div class="status">Test coin düğmesi yalnızca deneme içindir. Gerçek TikTok hediyeleri henüz bağlı değildir.</div>
+<div class="status" id="giftConnectionStatus">Sunucu bağlantısı bekleniyor</div><div class="status">Test coin düğmesi yalnızca deneme içindir.</div>
 </section>
 <div class="status" id="videoStatus" style="display:none"></div>
 
 </main>
 <script>
 const TARGET=50,ROUND=180;let coins=0,remaining=ROUND,running=false,interval=null,videos=[],deck=[],url=null,playing=false,selectedFiles=[],lastFrameData='',lastFrameAt=0,rewardPlayerIndex=-1,rewardToken=0;
+let giftSocket=null,giftReconnectTimer=null,giftQueue=[],giftQueueBusy=false;
 const $=id=>document.getElementById(id);
 const GITHUB_BASE='https://raw.githubusercontent.com/ninjabaris100-lgtm/ninja-egg/main/images/';
 const REMOTE_FILES=['fail1.mp4','fail1_video.mp4','fail3.mp4','fail3_video.mp4','hangi_serefsiz.mp4','hangi_serefsiz_video.mp4','hayvan_1.mp4','hayvan_6.mp4','sarki1.mp4','sarki1_video.mp4',...Array.from({length:6},(_,i)=>`bekleme${i+1}.mp4`)].map(name=>({name,url:GITHUB_BASE+encodeURIComponent(name),size:1}));
@@ -352,8 +353,51 @@ function finish(){
  lastFrameData='';lastFrameAt=0;
  $('videoStatus').style.display='none';
  remaining=ROUND;waitIndex=-1;waitReady=false;update();
+ if(coins>=TARGET){coins-=TARGET;update();playRandom();return;}
+ if(giftQueue.length){processGiftQueue();if(playing)return;}
  start();
 }
+
+function connectGiftSocket(){
+ if(giftSocket&&(giftSocket.readyState===WebSocket.OPEN||giftSocket.readyState===WebSocket.CONNECTING))return;
+ const scheme=location.protocol==='https:'?'wss:':'ws:';
+ giftSocket=new WebSocket(scheme+'//'+location.host);
+ giftSocket.onopen=()=>console.log('NINJA EGG: Sunucu bağlantısı hazır');
+ giftSocket.onmessage=(event)=>{
+   let data;try{data=JSON.parse(event.data)}catch(e){return}
+   if(data.type==='status'){
+     const el=$('giftConnectionStatus');
+     if(el)el.textContent=data.tiktokConnected?'TikTok LIVE bağlı':'Sunucu bağlı · TikTok LIVE bekleniyor';
+   }
+   if(data.type==='gift'){
+     const amount=Math.max(0,Number(data.coinAmount)||0);
+     if(!amount)return;
+     giftQueue.push({amount,username:data.username||'İzleyici',giftName:data.giftName||'Hediye'});
+     processGiftQueue();
+   }
+   if(data.type==='gift_unpriced'){
+     const el=$('giftConnectionStatus');
+     if(el)el.textContent='Hediye algılandı ancak coin değeri okunamadı: '+(data.giftName||'');
+   }
+ }
+ giftSocket.onclose=()=>{
+   const el=$('giftConnectionStatus');if(el)el.textContent='Sunucu bağlantısı yeniden deneniyor';
+   clearTimeout(giftReconnectTimer);giftReconnectTimer=setTimeout(connectGiftSocket,2500);
+ };
+ giftSocket.onerror=()=>{try{giftSocket.close()}catch(e){}};
+}
+function processGiftQueue(){
+ if(giftQueueBusy||playing||giftQueue.length===0)return;
+ giftQueueBusy=true;
+ const item=giftQueue.shift();
+ giftQueueBusy=false;
+ const status=$('giftConnectionStatus');
+ if(status)status.textContent=`Son hediye: ${item.username} · ${item.giftName} (+${item.amount} coin)`;
+ add(item.amount);
+ if(!playing&&giftQueue.length)queueMicrotask(processGiftQueue);
+}
+
+connectGiftSocket();
 setFiles(REMOTE_FILES);setWaitingClip(0);
 $('player').addEventListener('timeupdate',()=>{
  const v=$('player'),now=Date.now();
