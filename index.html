@@ -33,10 +33,8 @@ body.video-playing .giftPrompt,body.video-playing .topStats{display:none!importa
 <div class="status">Test coin düğmesi yalnızca deneme içindir. Gerçek TikTok hediyeleri henüz bağlı değildir.</div>
 </section>
 <section class="panel">
-<b>Hayvan videolarını yönet</b>
-<label class="filebtn" for="folder">📁 Ninja Egg klasörünü seç</label><input id="folder" type="file" accept="video/*" multiple webkitdirectory>
-<label class="filebtn" for="files" style="background:#41466e">Videoları tek tek seç (alternatif)</label><input id="files" type="file" accept="video/*" multiple>
-<div class="status" id="fileStatus">Hayvan videoları, ana videolar ve eşleşen *_video.mp4 devam kliplerini birlikte seç.</div><div class="list" id="fileList"></div>
+<b>☁️ GitHub video kütüphanesi</b>
+<div class="status" id="fileStatus">GitHub videoları yükleniyor…</div><div class="list" id="fileList"></div>
 </section>
 <div class="status" id="videoStatus" style="display:none"></div>
 
@@ -44,6 +42,8 @@ body.video-playing .giftPrompt,body.video-playing .topStats{display:none!importa
 <script>
 const TARGET=50,ROUND=180;let coins=0,remaining=ROUND,running=false,interval=null,videos=[],deck=[],url=null,playing=false,selectedFiles=[];
 const $=id=>document.getElementById(id);
+const GITHUB_BASE='https://raw.githubusercontent.com/ninjabaris100-lgtm/ninja-egg/main/images/';
+const REMOTE_FILES=['fail1.mp4','fail1_video.mp4','fail3.mp4','fail3_video.mp4','hangi_serefsiz.mp4','hangi_serefsiz_video.mp4','hayvan_1.mp4','hayvan_6.mp4','sarki1.mp4','sarki1_video.mp4'].map(name=>({name,url:GITHUB_BASE+encodeURIComponent(name),size:1}));
 function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function shuffle(a){let b=[...a];for(let i=b.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
 function update(){ $('timer').textContent=fmt(remaining);$('coins').textContent=coins;$('bar').style.width=((ROUND-remaining)/ROUND*100)+'%';let e=ROUND-remaining;if(e<60){$('phase').textContent='İlk 60 saniye · Hafif duman';$('note').textContent='HAFİF DUMAN';$('egg').style.animation='breathe 3s infinite'}else if(e<120){$('phase').textContent='İkinci 60 saniye · Hafif çıtırdama ve çatlaklar';$('note').textContent='ÇITIRDAMA';$('egg').style.animation='breathe 2s infinite'}else{$('phase').textContent='Son 60 saniye · Yumurta hafifçe sallanıyor';$('note').textContent='SALLANIYOR';$('egg').style.animation='shake .45s infinite'}}
@@ -104,7 +104,7 @@ function setFiles(list){
    ...pairGroups.flatMap(x=>[...(x.main?[x.main.name]:[]),...(x.follow?[x.follow.name]:[])])
  ].join(' · ')||'Uygun dosya bulunamadı. Dosya adlarını kontrol et.';
 }
-$('folder').onchange=e=>setFiles(e.target.files);$('files').onchange=e=>setFiles(e.target.files);
+
 function pause(){running=false;clearInterval(interval);interval=null;$('start').disabled=false}
 function start(){if(playing||running)return;running=true;$('start').disabled=true;interval=setInterval(()=>{remaining--;update();if(remaining<=0){pause();if(coins>=TARGET){coins-=TARGET;update();playRandom()}else{remaining=ROUND;update();$('note').textContent='YENİ TUR · COIN KORUNDU';start()}}},1000)}
 function add(n){coins+=n;update();if(coins>=TARGET&&!playing){pause();coins-=TARGET;update();playRandom()}}
@@ -124,8 +124,9 @@ function playClip(file, afterClip=null, label=''){
  }
  // Seçilen orijinal File nesnesini doğrudan kullan. Blob'a yeniden sarmak
  // bazı Android/Chromium medya kaynaklarında codec algılamasını bozabiliyor.
- const clipUrl=URL.createObjectURL(file);
- if(url){try{URL.revokeObjectURL(url)}catch(e){}} url=clipUrl;
+ const clipUrl=file.url;
+ if(!clipUrl){recover('Video bağlantısı bulunamadı: '+file.name);return;}
+ url=clipUrl;
  v.pause();v.removeAttribute('src');v.controls=false;v.muted=false;v.preload='auto';
  v.classList.toggle('avaramu-music-vertical',/^avaramu_muzigi\.mp4$/i.test(file.name));
  v.style.display='block';v.style.opacity='0';
@@ -241,5 +242,6 @@ function finish(){
  $('egg').style.display='block';$('note').style.display='block';$('videoStatus').style.display='none';
  remaining=ROUND;update();$('note').textContent='YENİ YUMURTA';start();
 }
+setFiles(REMOTE_FILES);
 $('player').onended=finish;$('fullBtn').onclick=()=>{if(!document.fullscreenElement){document.documentElement.requestFullscreen?.().then(()=>document.body.classList.add('fullscreen')).catch(()=>{});}else{document.exitFullscreen?.();}};$('start').onclick=()=>{if(!document.fullscreenElement&&document.documentElement.requestFullscreen){document.documentElement.requestFullscreen().then(()=>document.body.classList.add('fullscreen')).catch(()=>{});}start();};$('pause').onclick=pause;$('add').onclick=()=>add(10);$('reset').onclick=()=>{pause();playing=false;document.body.classList.remove('video-playing');$('player').pause();$('player').removeAttribute('src');$('player').load();$('player').style.display='none';$('player').style.opacity='1';$('player').muted=false;$('frameHold').style.display='none';$('frameHold').removeAttribute('src');$('egg').style.display='block';$('note').style.display='block';$('videoStatus').style.display='none';coins=0;remaining=ROUND;update()};document.addEventListener('fullscreenchange',()=>document.body.classList.toggle('fullscreen',!!document.fullscreenElement));update();
 </script></body></html>
