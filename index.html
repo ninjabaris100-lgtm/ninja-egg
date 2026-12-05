@@ -132,9 +132,25 @@ function playClip(file, afterClip=null, label=''){
  $('videoStatus').style.display='block';
  $('videoStatus').textContent='Video hazırlanıyor…';
  let revealed=false,frameCallbackId=null;
+ const retryPlayback=()=>{
+   if(revealed)return;
+   v.muted=false;
+   const retry=v.play();
+   if(retry&&retry.catch)retry.catch(()=>{
+     v.muted=true;
+     v.play().then(()=>{$('videoStatus').textContent='Video başladı (sessiz). Ses için ekrana tekrar dokun.';})
+       .catch(err=>{$('videoStatus').textContent='Video açılamadı: '+(err&&err.message?err.message:'oynatma hatası');});
+   });
+ };
+ $('mainStage').onclick=retryPlayback;
+ $('videoStatus').onclick=retryPlayback;
+ $('videoStatus').style.cursor='pointer';
+ $('videoStatus').textContent='Video hazırlanıyor… Ekrana dokunarak başlatabilirsin.';
+ v.onerror=()=>{if(!revealed){const e=v.error;$('videoStatus').textContent='Video okunamadı. Dosya biçimi/codec desteklenmiyor olabilir. Hata: '+(e?e.code:'bilinmiyor');}};
  const revealVideo=()=>{
    if(revealed)return;
    revealed=true;playing=true;
+   $('mainStage').onclick=null;$('videoStatus').onclick=null;$('videoStatus').style.cursor='default';
    document.body.classList.add('video-playing');
    $('egg').style.display='none';$('note').style.display='none';
    v.style.display='block';v.style.opacity='1';
