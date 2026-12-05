@@ -118,9 +118,15 @@ function playClip(file, afterClip=null, label=''){
      hold.src=c.toDataURL('image/jpeg',0.88);hold.style.display='block';
    }
  }catch(e){}
- const clipUrl=URL.createObjectURL(file);
- if(url)URL.revokeObjectURL(url);url=clipUrl;
- v.pause();v.controls=false;v.muted=false;
+ if(!file || !file.size){
+   $('videoStatus').style.display='block'; $('videoStatus').textContent='Video dosyası boş veya okunamıyor. Klasörü yeniden seç.';
+   playing=false; remaining=ROUND; update(); if(!running)start(); return;
+ }
+ // Railway/Android dosya seçicisinde File.type boş gelebiliyor; MP4 MIME türünü sabitle.
+ const mp4Blob=new Blob([file],{type:'video/mp4'});
+ const clipUrl=URL.createObjectURL(mp4Blob);
+ if(url){try{URL.revokeObjectURL(url)}catch(e){}} url=clipUrl;
+ v.pause();v.removeAttribute('src');v.controls=false;v.muted=false;v.preload='auto';
  v.classList.toggle('avaramu-music-vertical',/^avaramu_muzigi\.mp4$/i.test(file.name));
  v.style.display='block';v.style.opacity='0';
  $('videoStatus').style.display='block';$('videoStatus').style.cursor='pointer';
@@ -175,17 +181,25 @@ function playClip(file, afterClip=null, label=''){
    }else requestAnimationFrame(()=>requestAnimationFrame(revealVideo));
  },{once:true});
  v.src=clipUrl;
- // load() çağrısı bazı mobil Chromium sürümlerinde kullanıcı etkileşimiyle
- // başlatılan play isteğini iptal edebildiğinden burada çağrılmıyor.
- const p=v.play();
- if(p&&p.catch)p.catch(()=>{
-   // Önce sessiz otomatik oynatmayı dene. Başarırsa playing olayı videoyu gösterir.
-   v.muted=true;
-   const mutedPlay=v.play();
-   if(mutedPlay&&mutedPlay.catch)mutedPlay.catch(mutedErr=>{
-     $('videoStatus').textContent='Sessiz oynatma da başarısız: '+(mutedErr?.name||'Bilinmiyor')+' · '+(mutedErr?.message||'Ayrıntı yok')+' · readyState '+v.readyState+'. Bu alana dokun.';
+ let playbackStarted=false;
+ const beginPlayback=()=>{
+   if(playbackStarted||failed||revealed)return;
+   playbackStarted=true;
+   const p=v.play();
+   if(p&&p.catch)p.catch(()=>{
+     // Önce sesli dene; tarayıcı izin vermezse sessiz otomatik oynatmayı dene.
+     playbackStarted=false; v.muted=true;
+     const mutedPlay=v.play();
+     if(mutedPlay&&mutedPlay.catch)mutedPlay.catch(mutedErr=>{
+       $('videoStatus').textContent='Otomatik oynatma engellendi: '+(mutedErr?.name||'Bilinmiyor')+' · '+(mutedErr?.message||'Ayrıntı yok')+' · readyState '+v.readyState+'. Ekrana dokun.';
+     });
    });
- });
+ };
+ // Kaynağı açıkça yükle, metadata gelince oynatmayı başlat.
+ v.load();
+ v.addEventListener('loadedmetadata',beginPlayback,{once:true});
+ // Metadata olayı gecikirse hazır durumunu kontrol et.
+ setTimeout(()=>{if(v.readyState>=1)beginPlayback()},1500);
 }
 function playRandom(){
  if(!videos.length){alert('Önce videoları seç.');remaining=ROUND;update();start();return}
