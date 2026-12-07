@@ -59,14 +59,13 @@ body.video-playing .rewardLayer.rewardLoading{opacity:0!important;z-index:10003!
 <section class="panel management">
 <b>⚙️ Yönetim paneli</b>
 <div class="grid"><button id="start">▶ Geri sayımı başlat</button><button class="secondary" id="pause">Ⅱ Duraklat</button><button class="gold" id="add">+ 10 coin test et</button><button class="secondary" id="reset">Sıfırla</button></div>
-<div class="status" id="giftConnectionStatus">Sunucu bağlantısı bekleniyor</div><div class="status">Test coin düğmesi yalnızca deneme içindir.</div>
+<div class="status">Test coin düğmesi yalnızca deneme içindir. Gerçek TikTok hediyeleri henüz bağlı değildir.</div>
 </section>
 <div class="status" id="videoStatus" style="display:none"></div>
 
 </main>
 <script>
 const TARGET=50,ROUND=180;let coins=0,remaining=ROUND,running=false,interval=null,videos=[],deck=[],url=null,playing=false,selectedFiles=[],lastFrameData='',lastFrameAt=0,rewardPlayerIndex=-1,rewardToken=0;
-let giftSocket=null,giftReconnectTimer=null,giftQueue=[],giftQueueBusy=false;
 const $=id=>document.getElementById(id);
 const GITHUB_BASE='https://raw.githubusercontent.com/ninjabaris100-lgtm/ninja-egg/main/images/';
 const REMOTE_FILES=['fail1.mp4','fail1_video.mp4','fail3.mp4','fail3_video.mp4','hangi_serefsiz.mp4','hangi_serefsiz_video.mp4','hayvan_1.mp4','hayvan_6.mp4','sarki1.mp4','sarki1_video.mp4',...Array.from({length:6},(_,i)=>`bekleme${i+1}.mp4`)].map(name=>({name,url:GITHUB_BASE+encodeURIComponent(name),size:1}));
@@ -166,7 +165,7 @@ function syncWaitingVideo(){
  setWaitingClip(index);
 }
 function pause(){running=false;clearInterval(interval);interval=null;$('start').disabled=false;$('waitVideo').pause();$('waitVideoNext').pause()}
-function start(){if(playing||running)return;running=true;$('start').disabled=true;syncWaitingVideo();const activeWait=$(waitCurrent===0?'waitVideo':'waitVideoNext');activeWait.play().catch(()=>{});interval=setInterval(()=>{remaining--;update();syncWaitingVideo();if(remaining<=0){pause();if(coins>=TARGET){coins-=TARGET;update();playRandom()}else{remaining=ROUND;update();start()}}},1000)}
+function start(){if(playing||running)return;remaining=ROUND;update();running=true;$('start').disabled=true;syncWaitingVideo();const activeWait=$(waitCurrent===0?'waitVideo':'waitVideoNext');activeWait.play().catch(()=>{});interval=setInterval(()=>{remaining--;update();syncWaitingVideo();if(remaining<=0){pause();if(coins>=TARGET){coins-=TARGET;update();playRandom()}else{remaining=ROUND;update();start()}}},1000)}
 function add(n){if(playing)return;coins+=n;update();if(coins>=TARGET&&!playing){pause();coins-=TARGET;update();playRandom()}}
 function playClip(file, afterClip=null, label=''){
  if(!file || !file.url){
@@ -303,40 +302,88 @@ function showPlaybackError(message){
  playing=false;remaining=ROUND;update();if(!running)start();
 }
 
+let eggVideoGroups=[];
+let introDeck=[];
+let eggPoolsReady=false;
+
+function shuffleDeck(items){
+  return shuffle(items);
+}
+
+function resetVideoPools(){
+  for(const group of eggVideoGroups) group.deck=shuffleDeck(group.files);
+  introDeck=shuffleDeck(eggVideoGroups.map(group=>group.key));
+}
+
+async function loadNewVideoPools(){
+  eggPoolsReady=false;
+  try{
+    const response=await fetch('https://api.github.com/repos/ninjabaris100-lgtm/ninja-egg/contents/images?ref=main',{cache:'no-store'});
+    if(!response.ok) throw new Error('GitHub dosya listesi alınamadı: '+response.status);
+    const entries=await response.json();
+    const byName=new Map(entries.filter(x=>x.type==='file').map(x=>[normName(x.name),x.name]));
+    const makeFile=name=>({name,url:GITHUB_BASE+encodeURIComponent(name),size:1});
+
+    const birMain=byName.get('bir.mp4');
+    const ikiMain=byName.get('iki.mp4');
+    const birFiles=entries
+      .filter(x=>x.type==='file' && /^(?:[1-9]\d*)\.mp4$/i.test(x.name))
+      .sort((a,b)=>Number(a.name.match(/^(\d+)/)[1])-Number(b.name.match(/^(\d+)/)[1]))
+      .map(x=>makeFile(x.name));
+    const ikiFiles=entries
+      .filter(x=>x.type==='file' && /^iki_[1-9]\d*\.mp4$/i.test(x.name))
+      .sort((a,b)=>Number(a.name.match(/^iki_(\d+)/i)[1])-Number(b.name.match(/^iki_(\d+)/i)[1]))
+      .map(x=>makeFile(x.name));
+
+    eggVideoGroups=[];
+    if(birMain && birFiles.length) eggVideoGroups.push({key:'bir',main:makeFile(birMain),files:birFiles,deck:[]});
+    if(ikiMain && ikiFiles.length) eggVideoGroups.push({key:'iki',main:makeFile(ikiMain),files:ikiFiles,deck:[]});
+    if(!eggVideoGroups.length) throw new Error('images klasöründe Bir.mp4 + numaralı videolar veya iki.mp4 + iki_numara.mp4 videoları bulunamadı.');
+    resetVideoPools();
+    eggPoolsReady=true;
+    const summary=eggVideoGroups.map(g=>g.main.name+' + '+g.files.length+' video').join(' · ');
+    $('videoStatus').textContent='Yumurta videoları hazır: '+summary;
+    $('videoStatus').style.display='none';
+  }catch(error){
+    eggPoolsReady=false;
+    $('videoStatus').textContent='Yumurta videoları yüklenemedi: '+error.message;
+    $('videoStatus').style.display='block';
+    console.error(error);
+  }
+}
+
 function playRandom(){
- if(!videos.length){alert('Önce videoları seç.');remaining=ROUND;update();start();return}
- if(!deck.length)deck=shuffle(videos);
- const f=deck.pop(),name=normName(f.name);
- if(name==='avaramu.mp4'){
-   const music=findAny(selectedFiles,['avaramu_muzigi.mp4']);
-   if(!music){alert('avaramu_muzigi.mp4 bulunamadı. İki dosyayı birlikte seç.');playClip(f);return;}
-   playClip(f,()=>playClip(music,null,'🎵 Avaramu müziği'));
- }else if(name==='hangi_serefsiz.mp4'){
-   const followUp=findAny(selectedFiles,['hangi_serefsiz_video.mp4']);
-   if(!followUp){alert('hangi_serefsiz_video.mp4 bulunamadı. İki dosyayı birlikte seç.');playClip(f);return;}
-   playClip(f,()=>playClip(followUp,null,'🎬 Hangi Şerefsiz devam videosu'));
- }else{
-   const match=name.match(/^(fail|sarki|viral|filmdizi|fimdizi|yetenek|gerilim|illizyon|ilizyon|yapayzeka|irem)(1[0-5]|[1-9])(?:\.mp4|_mp4)$/);
-   if(match){
-     const category=match[1],n=match[2];
-     const aliases={
-       fail:[`fail${n}_video.mp4`],
-       sarki:[`sarki${n}_video.mp4`],
-       viral:[`viral${n}_video.mp4`],
-       filmdizi:[`fimdizi${n}_video.mp4`,`filmdizi${n}_video.mp4`],
-       fimdizi:[`fimdizi${n}_video.mp4`,`filmdizi${n}_video.mp4`],
-       yetenek:[`yetenek${n}_video.mp4`],
-       gerilim:[`gerilim${n}_video.mp4`],
-       illizyon:[`ilizyon${n}_video.mp4`,`illizyon${n}_video.mp4`],
-       ilizyon:[`ilizyon${n}_video.mp4`,`illizyon${n}_video.mp4`],
-       yapayzeka:[`yapayzeka${n}_video.mp4`,`yapayzeka${n}_video_mp4`],
-       irem:[`irem${n}_video.mp4`,`irem${n}_video_mp4`]
-     };
-     const followUp=findAny(selectedFiles,aliases[category]||[]);
-     if(!followUp){playClip(f,null,'⚠️ '+f.name+' · devam videosu bulunamadı');return;}
-     playClip(f,()=>playClip(followUp,null,'🎬 '+followUp.name));
-   }else playClip(f);
- }
+  if(!eggPoolsReady || !eggVideoGroups.length){
+    $('videoStatus').style.display='block';
+    $('videoStatus').textContent='Yumurta videolarının GitHub listesinin yüklenmesi bekleniyor veya dosyalar bulunamadı.';
+    return;
+  }
+
+  // Her kategori kendi video destesini kullanır. Bir kategori tükenince
+  // diğer kategorinin videoları bitene kadar yeniden seçilmez.
+  let available=eggVideoGroups.filter(group=>group.deck.length>0);
+  if(!available.length){
+    resetVideoPools();
+    available=eggVideoGroups.filter(group=>group.deck.length>0);
+  }
+
+  // Ana videolar da iki kategori arasında rastgele ve desteli seçilir.
+  let groupKey;
+  while(introDeck.length){
+    const candidate=introDeck.pop();
+    if(available.some(group=>group.key===candidate)){
+      groupKey=candidate;
+      break;
+    }
+  }
+  if(!groupKey){
+    introDeck=shuffleDeck(available.map(group=>group.key));
+    groupKey=introDeck.pop();
+  }
+
+  const group=eggVideoGroups.find(item=>item.key===groupKey);
+  const nextFile=group.deck.pop();
+  playClip(group.main,()=>playClip(nextFile,null,'🎬 '+nextFile.name));
 }
 function finish(){
  if(!playing)return;
@@ -353,52 +400,9 @@ function finish(){
  lastFrameData='';lastFrameAt=0;
  $('videoStatus').style.display='none';
  remaining=ROUND;waitIndex=-1;waitReady=false;update();
- if(coins>=TARGET){coins-=TARGET;update();playRandom();return;}
- if(giftQueue.length){processGiftQueue();if(playing)return;}
  start();
 }
-
-function connectGiftSocket(){
- if(giftSocket&&(giftSocket.readyState===WebSocket.OPEN||giftSocket.readyState===WebSocket.CONNECTING))return;
- const scheme=location.protocol==='https:'?'wss:':'ws:';
- giftSocket=new WebSocket(scheme+'//'+location.host);
- giftSocket.onopen=()=>console.log('NINJA EGG: Sunucu bağlantısı hazır');
- giftSocket.onmessage=(event)=>{
-   let data;try{data=JSON.parse(event.data)}catch(e){return}
-   if(data.type==='status'){
-     const el=$('giftConnectionStatus');
-     if(el)el.textContent=data.tiktokConnected?'TikTok LIVE bağlı':'Sunucu bağlı · TikTok LIVE bekleniyor';
-   }
-   if(data.type==='gift'){
-     const amount=Math.max(0,Number(data.coinAmount)||0);
-     if(!amount)return;
-     giftQueue.push({amount,username:data.username||'İzleyici',giftName:data.giftName||'Hediye'});
-     processGiftQueue();
-   }
-   if(data.type==='gift_unpriced'){
-     const el=$('giftConnectionStatus');
-     if(el)el.textContent='Hediye algılandı ancak coin değeri okunamadı: '+(data.giftName||'');
-   }
- }
- giftSocket.onclose=()=>{
-   const el=$('giftConnectionStatus');if(el)el.textContent='Sunucu bağlantısı yeniden deneniyor';
-   clearTimeout(giftReconnectTimer);giftReconnectTimer=setTimeout(connectGiftSocket,2500);
- };
- giftSocket.onerror=()=>{try{giftSocket.close()}catch(e){}};
-}
-function processGiftQueue(){
- if(giftQueueBusy||playing||giftQueue.length===0)return;
- giftQueueBusy=true;
- const item=giftQueue.shift();
- giftQueueBusy=false;
- const status=$('giftConnectionStatus');
- if(status)status.textContent=`Son hediye: ${item.username} · ${item.giftName} (+${item.amount} coin)`;
- add(item.amount);
- if(!playing&&giftQueue.length)queueMicrotask(processGiftQueue);
-}
-
-connectGiftSocket();
-setFiles(REMOTE_FILES);setWaitingClip(0);
+setFiles(REMOTE_FILES);setWaitingClip(0);loadNewVideoPools();
 $('player').addEventListener('timeupdate',()=>{
  const v=$('player'),now=Date.now();
  if(v.readyState<2||!v.videoWidth||!v.videoHeight||now-lastFrameAt<450)return;
@@ -424,5 +428,5 @@ function toggleFullscreen(){
 }
 $('fullBtn').onclick=toggleFullscreen;
 $('start').onclick=()=>{start();};
-$('pause').onclick=pause;$('add').onclick=()=>add(10);$('reset').onclick=()=>{pause();playing=false;document.body.classList.remove('video-playing');$('player').pause();$('player').removeAttribute('src');$('player').load();$('player').style.display='none';$('player').style.opacity='0';$('playerNext').pause();$('playerNext').removeAttribute('src');$('playerNext').load();$('playerNext').style.display='none';$('playerNext').style.opacity='0';rewardToken++;rewardPlayerIndex=-1;$('frameHold').style.display='none';$('frameHold').removeAttribute('src');lastFrameData='';lastFrameAt=0;waitIndex=-1;$('waitVideo').pause();$('waitVideo').currentTime=0;$('frameHold').style.display='none';$('frameHold').removeAttribute('src');lastFrameData='';lastFrameAt=0;$('videoStatus').style.display='none';coins=0;remaining=ROUND;update();setWaitingClip(0)};document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)document.body.classList.add('fullscreen');else if(!document.body.dataset.cssFullscreen)document.body.classList.remove('fullscreen')});$('fullBtn').addEventListener('click',()=>{document.body.dataset.cssFullscreen=document.body.classList.contains('fullscreen')?'1':'';});update();
+$('pause').onclick=pause;$('add').onclick=()=>add(10);$('reset').onclick=()=>{pause();playing=false;document.body.classList.remove('video-playing');$('player').pause();$('player').removeAttribute('src');$('player').load();$('player').style.display='none';$('player').style.opacity='0';$('playerNext').pause();$('playerNext').removeAttribute('src');$('playerNext').load();$('playerNext').style.display='none';$('playerNext').style.opacity='0';rewardToken++;rewardPlayerIndex=-1;$('frameHold').style.display='none';$('frameHold').removeAttribute('src');lastFrameData='';lastFrameAt=0;waitIndex=-1;$('waitVideo').pause();$('waitVideo').currentTime=0;$('frameHold').style.display='none';$('frameHold').removeAttribute('src');lastFrameData='';lastFrameAt=0;$('videoStatus').style.display='none';coins=0;remaining=ROUND;resetVideoPools();update();setWaitingClip(0)};document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)document.body.classList.add('fullscreen');else if(!document.body.dataset.cssFullscreen)document.body.classList.remove('fullscreen')});$('fullBtn').addEventListener('click',()=>{document.body.dataset.cssFullscreen=document.body.classList.contains('fullscreen')?'1':'';});update();
 </script></body></html>
