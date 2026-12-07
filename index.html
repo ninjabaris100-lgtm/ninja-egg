@@ -383,7 +383,12 @@ function playRandom(){
 
   const group=eggVideoGroups.find(item=>item.key===groupKey);
   const nextFile=group.deck.pop();
-  playClip(group.main,()=>playClip(nextFile,null,'🎬 '+nextFile.name));
+  // Bir grubunda Bir.mp4 gösterilmez; doğrudan numaralı klip açılır.
+  if(group.key==='bir'){
+    playClip(nextFile,null,'🎬 '+nextFile.name);
+  }else{
+    playClip(group.main,()=>playClip(nextFile,null,'🎬 '+nextFile.name));
+  }
 }
 function finish(){
  if(!playing)return;
