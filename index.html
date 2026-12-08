@@ -22,15 +22,15 @@
 <script>
 // Hediye adları TikTok'tan gelen giftName alanıyla eşleştirilir.
 const TEAM_CONFIG=[
- {id:'BJK',name:'BJK',emoji:'🦅',color:'#e8e8e8',aliases:['rose','gül','bjk']},
- {id:'GS',name:'GS',emoji:'🦁',color:'#ffb52e',aliases:['tiktok','gg tiktok','gs']},
- {id:'FB',name:'FB',emoji:'💛',color:'#ffe14a',aliases:['gg','diamond','fb']},
+ {id:'BJK',name:'BJK',emoji:'🦅',color:'#e8e8e8',aliases:['rose','gul','gül','bjk']},
+ {id:'GS',name:'GS',emoji:'🦁',color:'#ffb52e',aliases:['tiktok','gg tiktok','music note','gs']},
+ {id:'FB',name:'FB',emoji:'💛',color:'#ffe14a',aliases:['gg','diamond','finger heart','fb']},
  {id:'TS',name:'TS',emoji:'💗',color:'#75c9ef',aliases:['finger heart','kalp parmak','ts']},
- {id:'AMD',name:'AMD',emoji:'🎧',color:'#f06b72',aliases:['music','sound','amd']}
+ {id:'AMD',name:'AMD',emoji:'🎧',color:'#f06b72',aliases:['music','sound','headphones','amd']}
 ];
 const MAX_HP=100,SHOT_DAMAGE=10,BOMB_DAMAGE=20;
 const canvas=document.getElementById('arena'),ctx=canvas.getContext('2d');
-const positions=[{x:165,y:260,a:.55},{x:545,y:270,a:2.4},{x:360,y:475,a:-.7},{x:170,y:790,a:-.25},{x:555,y:820,a:2.8}];
+const positions=[{x:155,y:250,a:.55},{x:565,y:260,a:2.4},{x:360,y:520,a:-.7},{x:155,y:835,a:-.25},{x:565,y:835,a:2.8}];
 let tanks=[],shots=[],round=1,ws=null,feedTimer=null,roundTimer=null;
 const $=id=>document.getElementById(id);
 function freshTanks(){tanks=TEAM_CONFIG.map((t,i)=>({...t,hp:MAX_HP,alive:true,x:positions[i].x,y:positions[i].y,angle:positions[i].a,kills:0}));shots=[];renderTeams();draw();}
@@ -47,7 +47,7 @@ function shoot(source,damage,all=false,attacker='izleyici'){
  log(all?`💣 ${attacker} bombardıman yaptı! Rakip tanklar ${damage} hasar aldı.`:`💥 ${attacker} → ${source.name} ateş etti! ${targets[0].name} tankı -${damage} HP`);
  checkWinner();
 }
-function handleGift(data){const gift=String(data.giftName||'').toLocaleLowerCase('tr-TR');const repeat=Math.max(1,Number(data.repeatCount||1));const who=data.nickname||data.username||'İzleyici';
+function handleGift(data){const gift=String(data.giftName||'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();const repeat=Math.max(1,Number(data.repeatCount||1));const who=data.nickname||data.username||'İzleyici';
  if(gift.includes('bombard')||gift.includes('bomb')||gift.includes('bomba')){const sender=alive()[Math.floor(Math.random()*alive().length)];if(sender)shoot(sender,BOMB_DAMAGE,true,who);return;}
  const team=TEAM_CONFIG.find(t=>t.aliases.some(a=>gift.includes(a)));
  if(!team){log(`🎁 ${who}: ${data.giftName||'Hediye'} geldi. Bu hediye henüz takıma eşlenmedi.`);return;}
@@ -56,17 +56,41 @@ function handleGift(data){const gift=String(data.giftName||'').toLocaleLowerCase
 }
 function checkWinner(){const survivors=alive();if(survivors.length===1){const champ=survivors[0];$('winnerTitle').textContent=`🏆 ${champ.name} KAZANDI!`;$('winnerText').textContent=`${champ.emoji} ${champ.name} takımı son tank olarak ayakta kaldı.`;$('winner').classList.add('show');log(`🏆 TUR ${round}: ${champ.name} takımı kazandı! Yeni tur 8 saniye içinde başlayacak.`);clearTimeout(roundTimer);roundTimer=setTimeout(resetRound,8000);}else if(survivors.length===0){$('winnerTitle').textContent='BERABERE!';$('winnerText').textContent='Bütün tanklar aynı anda elendi.';$('winner').classList.add('show');clearTimeout(roundTimer);roundTimer=setTimeout(resetRound,8000);}}
 function resetRound(){clearTimeout(roundTimer);round++;$('roundLabel').textContent=`TUR ${round}`;$('winner').classList.remove('show');freshTanks();log('Yeni tur başladı. Beş takım da 100 HP ile savaşa hazır!');}
-function draw(){const w=720,h=1120;ctx.clearRect(0,0,w,h);ctx.fillStyle='#64884a';ctx.fillRect(0,0,w,h);
- // grass texture and arena markings
+let drawing=false;
+function draw(){
+ const w=720,h=1120;ctx.clearRect(0,0,w,h);ctx.fillStyle='#64884a';ctx.fillRect(0,0,w,h);
+ // Grass texture
  for(let i=0;i<260;i++){const x=(i*137)%w,y=(i*263)%h;ctx.strokeStyle=i%2?'#78995b':'#4f753d';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+5,y-8);ctx.stroke();}
+ // Battlefield ring
  ctx.strokeStyle='#d4e2b144';ctx.lineWidth=5;ctx.setLineDash([12,15]);ctx.beginPath();ctx.arc(360,560,300,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
- // tracks / tanks
- tanks.forEach(t=>{if(!t.alive)return;ctx.save();ctx.translate(t.x,t.y);ctx.rotate(t.angle);ctx.fillStyle='#17221a';ctx.fillRect(-39,-28,78,56);ctx.fillStyle=t.color;ctx.fillRect(-31,-22,62,44);ctx.fillStyle='#24392a';ctx.fillRect(-13,-17,27,34);ctx.fillStyle='#18251b';ctx.fillRect(-5,-47,10,38);ctx.fillStyle='#dcebdc';ctx.globalAlpha=.7;ctx.fillRect(-23,-25,9,6);ctx.fillRect(14,19,9,6);ctx.restore();
- ctx.fillStyle='#07110be8';roundRect(t.x-47,t.y-76,94,27,8);ctx.fill();ctx.fillStyle=t.color;ctx.font='bold 22px system-ui';ctx.textAlign='center';ctx.fillText(`${t.name} ${t.hp}`,t.x,t.y-56);
- ctx.fillStyle='#1a2b1e';roundRect(t.x-42,t.y-43,84,9,5);ctx.fill();ctx.fillStyle=t.hp>40?'#55ed87':'#ff5959';roundRect(t.x-42,t.y-43,84*t.hp/100,9,5);ctx.fill();
+ // Draw every living tank with a visible body, turret and health label
+ tanks.forEach(t=>{
+   if(!t.alive)return;
+   ctx.save();ctx.translate(t.x,t.y);ctx.rotate(t.angle);
+   ctx.fillStyle='#111b13';ctx.fillRect(-43,-31,86,62);
+   ctx.fillStyle=t.color;ctx.fillRect(-35,-25,70,50);
+   ctx.fillStyle='#263c2a';ctx.fillRect(-19,-20,38,40);
+   ctx.fillStyle='#111b13';ctx.fillRect(-5,-52,10,45);
+   ctx.fillStyle='#eaf4e9';ctx.fillRect(-27,-28,12,7);ctx.fillRect(15,21,12,7);
+   ctx.restore();
+   ctx.save();ctx.textAlign='center';ctx.font='bold 23px system-ui';
+   ctx.fillStyle='#07110bf2';roundRect(ctx,t.x-55,t.y-91,110,31,8);ctx.fill();
+   ctx.fillStyle=t.color;ctx.fillText(`${t.name} ${t.hp}`,t.x,t.y-69);
+   ctx.fillStyle='#1a2b1e';roundRect(ctx,t.x-47,t.y-53,94,11,6);ctx.fill();
+   ctx.fillStyle=t.hp>40?'#55ed87':'#ff5959';roundRect(ctx,t.x-47,t.y-53,94*t.hp/100,11,6);ctx.fill();ctx.restore();
  });
- shots=shots.filter(s=>s.life>0);shots.forEach(s=>{ctx.strokeStyle=s.color;ctx.lineWidth=8;ctx.globalAlpha=s.life;ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(s.tx,s.ty);ctx.stroke();ctx.fillStyle='#fff5b0';ctx.beginPath();ctx.arc(s.tx,s.ty,10,0,Math.PI*2);ctx.fill();s.life-=.08;});ctx.globalAlpha=1;if(shots.length)requestAnimationFrame(draw);
+ // Moving projectiles and impact flashes
+ shots=shots.filter(s=>s.progress<1);
+ shots.forEach(s=>{
+   const x=s.x+(s.tx-s.x)*s.progress,y=s.y+(s.ty-s.y)*s.progress;
+   ctx.save();ctx.strokeStyle=s.color;ctx.lineWidth=5;ctx.globalAlpha=.65;ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(x,y);ctx.stroke();
+   ctx.globalAlpha=1;ctx.fillStyle='#fff6a8';ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.fill();ctx.restore();
+   s.progress+=.09;
+   if(s.progress>=1){ctx.save();ctx.fillStyle='#ffd36b';ctx.globalAlpha=.9;ctx.beginPath();ctx.arc(s.tx,s.ty,25,0,Math.PI*2);ctx.fill();ctx.restore();}
+ });
+ if(shots.length&&!drawing){drawing=true;requestAnimationFrame(animateShots);}
 }
+function animateShots(){drawing=false;draw();}
 function roundRect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
 function connect(){const proto=location.protocol==='https:'?'wss':'ws';try{ws=new WebSocket(`${proto}://${location.host}`);ws.onopen=()=>{ $('connectionDot').classList.add('on');$('connectionText').textContent='TikTok bağlı';};ws.onclose=()=>{ $('connectionDot').classList.remove('on');$('connectionText').textContent='Bağlantı bekleniyor';setTimeout(connect,4000);};ws.onerror=()=>ws.close();ws.onmessage=e=>{try{const d=JSON.parse(e.data);if(d.type==='status'){$('connectionDot').classList.toggle('on',!!d.tiktokConnected);$('connectionText').textContent=d.tiktokConnected?'TikTok bağlı':'TikTok LIVE bekleniyor';}else if(d.type==='gift')handleGift(d);else if(d.type==='gift_unpriced')handleGift({...d,repeatCount:1});}catch(err){console.error(err);}};}catch(e){console.error(e);}}
 $('demo').onclick=()=>{const team=alive()[Math.floor(Math.random()*alive().length)];if(team)shoot(team,SHOT_DAMAGE,false,'DEMO');};$('reset').onclick=()=>{clearTimeout(roundTimer);round=1;$('roundLabel').textContent='TUR 1';$('winner').classList.remove('show');freshTanks();log('Oyun sıfırlandı. Bütün takımlar 100 HP ile hazır.');};$('nextRound').onclick=resetRound;
