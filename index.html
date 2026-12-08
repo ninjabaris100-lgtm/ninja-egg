@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>NINJABOX 3D TANK SAVAŞI V6</title>
+<title>NinjaBox Tank Savaşı</title>
 <style>
 :root{--bg:#08110d;--panel:#111d17;--line:#294334;--text:#f4fff6;--muted:#9bb2a2;--gold:#ffd166}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:radial-gradient(ellipse at top,#1a3424,#07100b 65%);color:var(--text);font-family:Inter,system-ui,Arial,sans-serif}
 body{padding:12px;display:flex;justify-content:center}.app{width:min(100%,620px);display:flex;flex-direction:column;gap:10px}
-.top{display:flex;align-items:center;justify-content:space-between;background:#101c15;border:1px solid var(--line);border-radius:14px;padding:10px 13px}.brand{font-weight:950;letter-spacing:1.2px;font-size:18px}.brand span{color:#8df0a8}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#101c15;border:1px solid var(--line);border-radius:12px;padding:6px 9px;min-height:42px}.brand{font-weight:950;letter-spacing:.35px;font-size:15px;white-space:nowrap}.brand span{color:#8df0a8}.top-right{display:flex;align-items:center;gap:8px;min-width:0}.fullscreen-btn{width:34px;height:32px;flex:0 0 34px;padding:0;border:1px solid #496450;border-radius:8px;background:#20372a;color:#eaffdf;font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center}.status{font-size:10px}
 .status{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:6px}.dot{width:8px;height:8px;border-radius:50%;background:#e65b5b;display:inline-block}.dot.on{background:#55e28a;box-shadow:0 0 10px #55e28a}
 .giftbar{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;background:#030604;border:1px solid #344b3b;border-radius:12px;padding:8px 5px}.gift{min-width:0;text-align:center;font-size:10px;font-weight:800;color:#d9e8dd}.gift b{display:block;font-size:22px;line-height:28px}.gift small{display:block;color:#a5b8aa;font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .arena-wrap{position:relative;border:2px solid #547a4c;border-radius:17px;overflow:hidden;background:#547b3e;box-shadow:0 12px 35px #0008;aspect-ratio:9/14;min-height:420px}.arena{position:absolute;inset:0;width:100%;height:100%;display:block}.arena canvas{display:block!important;width:100%!important;height:100%!important}.arena-title{position:absolute;z-index:3;top:10px;left:50%;transform:translateX(-50%);padding:6px 13px;border-radius:20px;background:#07110bdc;border:1px solid #88aa70;color:#eaffdf;font-weight:900;font-size:12px;white-space:nowrap;letter-spacing:1px}.round{position:absolute;z-index:3;top:10px;right:10px;background:#07110bdc;padding:6px 9px;border-radius:9px;font-size:11px;font-weight:800}
-.teams{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.team{background:#111d17;border:1px solid var(--line);border-radius:11px;padding:7px 5px;text-align:center;min-width:0}.team.dead{opacity:.35;filter:grayscale(1)}.team .name{font-weight:950;font-size:12px}.hpbar{height:6px;border-radius:8px;background:#33443a;overflow:hidden;margin:6px 0 3px}.hpfill{height:100%;width:100%;background:linear-gradient(90deg,#45e47c,#b7f56d);transition:width .25s}.hp{font-size:10px;color:#c3d4c8;font-weight:800}
+.teams{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.team{background:#111d17;border:1px solid var(--line);border-radius:11px;padding:7px 5px;text-align:center;min-width:0}.team.dead{opacity:.35;filter:grayscale(1)}.team .name{font-weight:950;font-size:12px}.hpbar{height:6px;border-radius:8px;background:#33443a;overflow:hidden;margin:6px 0 3px}.hpfill{height:100%;width:100%;background:linear-gradient(90deg,#45e47c,#b7f56d);transition:width .25s}.hp{font-size:10px;color:#c3d4c8;font-weight:800}.tank-hp-track{height:3px;width:100%;margin-top:3px;border-radius:5px;background:#35463a;overflow:hidden}.tank-hp-fill{height:100%;width:100%;border-radius:5px;background:linear-gradient(90deg,#35d66d,#a9f36b);transition:width .25s}
 .bottom{display:grid;grid-template-columns:1fr auto;gap:8px}.feed,.controls{background:#111d17;border:1px solid var(--line);border-radius:12px;padding:10px}.feed-title{font-size:11px;color:var(--muted);font-weight:900;margin-bottom:5px}.feed-line{font-size:11px;line-height:1.5;color:#e7f5e9;min-height:34px}.controls{display:flex;flex-direction:column;gap:6px;min-width:112px}button{border:0;border-radius:8px;padding:9px 11px;font-weight:900;color:#092012;background:#8df0a8;cursor:pointer}button.secondary{background:#26392d;color:#e6f5e9;border:1px solid #496450}.hint{text-align:center;color:#91a999;font-size:10px;line-height:1.5}
 .winner{position:absolute;z-index:5;inset:0;background:#020904d9;display:none;align-items:center;justify-content:center;text-align:center;padding:20px}.winner.show{display:flex}.winner-card{background:#13251a;border:2px solid var(--gold);border-radius:18px;padding:25px 22px;box-shadow:0 0 40px #f4c75b55}.winner-card h2{font-size:30px;margin:0 0 8px;color:var(--gold)}.winner-card p{margin:0 0 16px;color:#d9e9dc}.winner-card button{background:var(--gold)}
 #loadStatus{position:absolute;z-index:4;left:10px;bottom:10px;padding:5px 8px;border-radius:8px;background:#07110bdc;color:#eaffdf;font-size:10px}
@@ -21,7 +21,7 @@ body{padding:12px;display:flex;justify-content:center}.app{width:min(100%,620px)
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body><main class="app">
-<header class="top"><div class="brand">NINJA<span>BOX</span> 3D TANK SAVAŞI</div><div class="status"><i id="connectionDot" class="dot"></i><span id="connectionText">TikTok bekleniyor</span></div></header>
+<header class="top"><div class="brand">Ninja<span>Box</span> Tank Savaşı</div><div class="top-right"><div class="status"><i id="connectionDot" class="dot"></i><span id="connectionText">TikTok bekleniyor</span></div><button id="fullscreenBtn" class="fullscreen-btn" type="button" aria-label="Tam ekran" title="Tam ekran">⛶</button></div></header>
 <section class="giftbar" aria-label="Hediye takım eşleştirmeleri">
 <div class="gift"><b>🌹</b>BJK<small>Rose</small></div><div class="gift"><b>🎵</b>GS<small>TikTok</small></div><div class="gift"><b>💎</b>FB<small>GG</small></div><div class="gift"><b>💗</b>TS<small>Finger Heart</small></div><div class="gift"><b>🎧</b>AMD<small>Music</small></div><div class="gift"><b>💣</b>ÖZEL<small>Bombardıman</small></div>
 </section>
@@ -57,8 +57,8 @@ const FIELD_HALF_X=11,FIELD_HALF_Z=16,BOUND_X=8.9,BOUND_Z=13.4,MIN_TANK_GAP=4.0;
 const spots=[[-6.5,-9.5],[6.5,-9.5],[0,0],[-6.5,9.5],[6.5,9.5]];
 function makeFloorLabel(t){
  const el=document.createElement('div');
- el.style.cssText='position:absolute;z-index:2;transform:translate(-50%,-50%);pointer-events:none;text-align:center;padding:3px 7px;border-radius:7px;background:#07110bf2;color:#fff;font:900 12px system-ui;white-space:nowrap;border:1px solid #ffffff66;box-shadow:0 2px 7px #0009';
- el.innerHTML=`<span style="color:${t.labelColor}">${t.name}</span> <span class="hptext">100</span>`;
+ el.style.cssText='position:absolute;z-index:2;transform:translate(-50%,-50%);pointer-events:none;text-align:center;width:48px;padding:2px 4px 3px;border-radius:6px;background:#07110bf2;color:#fff;font:900 10px/1.1 system-ui;white-space:nowrap;border:1px solid #ffffff55;box-shadow:0 1px 4px #0008';
+ el.innerHTML=`<div><span style="color:${t.labelColor}">${t.name}</span> <span class="hptext">100</span></div><div class="tank-hp-track"><div class="tank-hp-fill"></div></div>`;
  arena.appendChild(el);return el;
 }
 function recolorTank(root,config){
@@ -125,7 +125,7 @@ function makeTank(config,i){
  recolorTank(model,config);scene.add(root);
 
  const labelAnchor=new THREE.Object3D();
- labelAnchor.position.set(0,box.getSize(new THREE.Vector3()).y+1.35,0);
+ labelAnchor.position.set(0,box.getSize(new THREE.Vector3()).y+0.65,-1.45);
  root.add(labelAnchor);
 
  const tank={...config,hp:MAX_HP,alive:true,root,model,turret:rig.turret,gun:rig.gun,
@@ -149,6 +149,7 @@ function updateLabels(){
   const y=(-p.y*.5+.5)*arena.clientHeight;
   t.label.style.left=x+'px';t.label.style.top=y+'px';
   t.label.querySelector('.hptext').textContent=t.hp;
+  t.label.querySelector('.tank-hp-fill').style.width=Math.max(0,t.hp)+'%';
   t.label.style.display=(!t.alive||p.z<-1||p.z>1||x<0||x>arena.clientWidth||y<0||y>arena.clientHeight)?'none':'block';
  }
 }
@@ -348,5 +349,16 @@ loader.load('./battle-tank.glb',gltf=>{
 });
 function connect(){const proto=location.protocol==='https:'?'wss':'ws';try{ws=new WebSocket(`${proto}://${location.host}`);ws.onopen=()=>{$('connectionDot').classList.add('on');$('connectionText').textContent='Sunucu bağlı'};ws.onclose=()=>{$('connectionDot').classList.remove('on');$('connectionText').textContent='Bağlantı bekleniyor';setTimeout(connect,4000)};ws.onerror=()=>ws.close();ws.onmessage=e=>{try{const d=JSON.parse(e.data);if(d.type==='status'){$('connectionDot').classList.toggle('on',!!d.tiktokConnected);$('connectionText').textContent=d.tiktokConnected?'TikTok LIVE bağlı':'TikTok LIVE bekleniyor'}else if(d.type==='gift')handleGift(d);else if(d.type==='gift_unpriced')handleGift({...d,repeatCount:1})}catch(err){console.error(err)}}}catch(e){console.error(e)}}
 $('demo').onclick=()=>{const source=alive()[Math.floor(Math.random()*alive().length)];if(source)queueGiftShots(source,1,'DEMO')};$('reset').onclick=()=>{clearTimeout(roundTimer);round=1;$('roundLabel').textContent='TUR 1';$('winner').classList.remove('show');freshTanks();log('Oyun sıfırlandı. Beş takım 100 HP ile hazır.')};$('nextRound').onclick=resetRound;
+$('fullscreenBtn').onclick=async()=>{
+ try{
+  if(!document.fullscreenElement){await document.documentElement.requestFullscreen();}
+  else{await document.exitFullscreen();}
+ }catch(err){$('feed').textContent='Tam ekran bu tarayıcıda desteklenmiyor.';console.warn('Tam ekran açılamadı:',err)}
+};
+document.addEventListener('fullscreenchange',()=>{
+ const active=!!document.fullscreenElement;
+ $('fullscreenBtn').textContent=active?'⤢':'⛶';
+ $('fullscreenBtn').title=active?'Tam ekrandan çık':'Tam ekran';
+});
 connect();
 </script></body></html>
