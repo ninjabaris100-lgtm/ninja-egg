@@ -98,7 +98,32 @@ function makeGrassTexture(){
 const grassTexture=makeGrassTexture();
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(22,32),new THREE.MeshStandardMaterial({map:grassTexture,color:0xffffff,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
 const ring=new THREE.Mesh(new THREE.TorusGeometry(8.1,.045,5,100),new THREE.MeshBasicMaterial({color:0xd4e2b1,transparent:true,opacity:.38}));ring.rotation.x=Math.PI/2;ring.position.y=.01;scene.add(ring);
-const loader=new GLTFLoader();let tankTemplate=null,tanks=[],round=1,ws=null,roundTimer=null,projectiles=[],effects=[];
+const loader=new GLTFLoader();
+let tankTemplate=null,tanks=[],round=1,ws=null,roundTimer=null,projectiles=[],effects=[];
+const SUPPORT_MAP_KEY='ninjabox_tank_supporter_teams_v1';
+let supporterTeamByUser=new Map(),pendingGiftTimers=new Set(),bombardmentActive=false,bombardmentState=null;
+try{
+ const saved=JSON.parse(localStorage.getItem(SUPPORT_MAP_KEY)||'{}');
+ supporterTeamByUser=new Map(Object.entries(saved));
+}catch(err){console.warn('Destekçi takım geçmişi okunamadı:',err)}
+function supporterKey(data){
+ return String(data.username||data.nickname||'').trim().toLocaleLowerCase('tr-TR');
+}
+function rememberSupporterTeam(data,teamId){
+ const key=supporterKey(data);if(!key)return;
+ supporterTeamByUser.set(key,teamId);
+ try{localStorage.setItem(SUPPORT_MAP_KEY,JSON.stringify(Object.fromEntries(supporterTeamByUser)))}catch(err){console.warn('Destekçi takım geçmişi kaydedilemedi:',err)}
+}
+function clearPendingGiftShots(){
+ for(const timer of pendingGiftTimers)clearTimeout(timer);
+ pendingGiftTimers.clear();
+}
+function cancelAllNormalFire(){
+ clearPendingGiftShots();
+ for(const t of tanks)t.attack=null;
+ for(const p of projectiles){scene.remove(p.mesh);scene.remove(p.trail)}
+ projectiles=[];
+}
 const FIELD_HALF_X=11,FIELD_HALF_Z=16,BOUND_X=8.9,BOUND_Z=13.4,MIN_TANK_GAP=4.0;
 const spots=[[-6.5,-9.5],[6.5,-9.5],[0,0],[-6.5,9.5],[6.5,9.5]];
 function makeFloorLabel(t){
@@ -239,20 +264,92 @@ function createHitSmoke(target){
 function sound(kind='hit'){try{const ac=new (window.AudioContext||window.webkitAudioContext)();const now=ac.currentTime;const osc=ac.createOscillator(),gain=ac.createGain();osc.connect(gain);gain.connect(ac.destination);if(kind==='launch'){osc.type='sawtooth';osc.frequency.setValueAtTime(150,now);osc.frequency.exponentialRampToValueAtTime(48,now+.22);gain.gain.setValueAtTime(.13,now);gain.gain.exponentialRampToValueAtTime(.001,now+.24);osc.start(now);osc.stop(now+.25);}else{osc.type='triangle';osc.frequency.setValueAtTime(95,now);osc.frequency.exponentialRampToValueAtTime(28,now+.32);gain.gain.setValueAtTime(.22,now);gain.gain.exponentialRampToValueAtTime(.001,now+.34);osc.start(now);osc.stop(now+.35);}setTimeout(()=>ac.close(),700)}catch(e){}}
 function muzzlePoint(t){t.root.updateMatrixWorld(true);const v=new THREE.Vector3(0,.42,6.92);t.gun.localToWorld(v);return v}
 function targetAngle(from,to){return Math.atan2(to.x-from.x,to.z-from.z)}
-function createProjectile(source,target,damage=SHOT_DAMAGE,attacker='izleyici'){const start=muzzlePoint(source),end=target.root.position.clone();end.y=1.45;const dir=end.clone().sub(start).normalize();const mesh=new THREE.Group();const body=new THREE.Mesh(new THREE.CylinderGeometry(.045,.07,.48,8),new THREE.MeshStandardMaterial({color:0xffd45a,emissive:0xff6b00,emissiveIntensity:1.4,metalness:.5,roughness:.3}));body.rotation.x=Math.PI/2;mesh.add(body);const tip=new THREE.Mesh(new THREE.ConeGeometry(.075,.18,8),new THREE.MeshBasicMaterial({color:0xfff1b0}));tip.rotation.x=-Math.PI/2;tip.position.z=-.29;mesh.add(tip);mesh.position.copy(start);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),dir);scene.add(mesh);const trail=new THREE.Mesh(new THREE.SphereGeometry(.12,7,6),new THREE.MeshBasicMaterial({color:0xff9b32,transparent:true,opacity:.6}));trail.position.copy(start);scene.add(trail);projectiles.push({mesh,trail,start,end,target,source,damage,attacker,progress:0,duration:.42});sound('launch')}
+function createProjectile(source,target,damage=SHOT_DAMAGE,attacker='izleyici',isBombardment=false){const start=muzzlePoint(source),end=target.root.position.clone();end.y=1.45;const dir=end.clone().sub(start).normalize();const mesh=new THREE.Group();const body=new THREE.Mesh(new THREE.CylinderGeometry(.045,.07,.48,8),new THREE.MeshStandardMaterial({color:0xffd45a,emissive:0xff6b00,emissiveIntensity:1.4,metalness:.5,roughness:.3}));body.rotation.x=Math.PI/2;mesh.add(body);const tip=new THREE.Mesh(new THREE.ConeGeometry(.075,.18,8),new THREE.MeshBasicMaterial({color:0xfff1b0}));tip.rotation.x=-Math.PI/2;tip.position.z=-.29;mesh.add(tip);mesh.position.copy(start);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),dir);scene.add(mesh);const trail=new THREE.Mesh(new THREE.SphereGeometry(.12,7,6),new THREE.MeshBasicMaterial({color:0xff9b32,transparent:true,opacity:.6}));trail.position.copy(start);scene.add(trail);projectiles.push({mesh,trail,start,end,target,source,damage,attacker,isBombardment,progress:0,duration:.42});sound('launch')}
 function impact(target,source){sound('hit');const flash=new THREE.PointLight(0xff8a32,4,4);flash.position.copy(target.root.position).add(new THREE.Vector3(0,1.1,0));scene.add(flash);effects.push({object:flash,life:.22});createHitSmoke(target)}
-function animateAttack(source,target,damage,attacker){
+function animateAttack(source,target,damage,attacker,isBombardment=false){
  if(!source.alive||!target.alive||source.attack)return;
- source.attack={target,damage,attacker,phase:'turn',timer:0};
+ source.attack={target,damage,attacker,isBombardment,phase:'turn',timer:0};
 }
 function dealDamage(source,target,damage,attacker){if(!target.alive)return;target.hp=Math.max(0,target.hp-damage);impact(target,source);if(target.hp===0){target.alive=false;target.root.traverse(o=>{if(o.isMesh)o.material&& (o.material.transparent=true,o.material.opacity=.48)});source.kills++;}renderTeams();log(`💥 ${attacker}: ${source.name} → ${target.name} tankına isabet! -${damage} HP`);checkWinner()}
 function launchAttack(source,target,damage,attacker){animateAttack(source,target,damage,attacker)}
 function pickTargets(source,count){let pool=alive().filter(t=>t.id!==source.id);const chosen=[];while(pool.length&&chosen.length<count){const idx=Math.floor(Math.random()*pool.length);chosen.push(pool.splice(idx,1)[0]);}return chosen}
-function queueGiftShots(source,count,attacker){if(!source?.alive)return;const targets=pickTargets(source,Math.max(1,count));if(!targets.length){log('Atış için rakip tank kalmadı.');return;}targets.forEach((target,i)=>setTimeout(()=>{if(source.alive&&target.alive)launchAttack(source,target,SHOT_DAMAGE,attacker)},i*850));log(`🎁 ${attacker}: ${source.name} ${targets.length} ayrı hedefe atış hazırlıyor!`)}
-function handleGift(data){const gift=String(data.giftName||'').toLocaleLowerCase('tr-TR'),repeat=Math.max(1,Math.min(30,Number(data.repeatCount||1))),who=data.nickname||data.username||'İzleyici';if(gift.includes('bombard')||gift.includes('bomb')||gift.includes('bomba')){const source=alive()[Math.floor(Math.random()*alive().length)];if(source){const targets=pickTargets(source,alive().length-1);targets.forEach((target,i)=>setTimeout(()=>{if(source.alive&&target.alive){launchAttack(source,target,BOMB_DAMAGE,who)}},i*500));log(`💣 ${who} bombardıman başlattı!`)}return;}const team=TEAM_CONFIG.find(t=>t.aliases.some(a=>gift.includes(a)));if(!team){log(`🎁 ${who}: ${data.giftName||'Hediye'} geldi; takım eşleştirmesi yapılmamış.`);return;}const source=tanks.find(t=>t.id===team.id);if(!source?.alive){log(`⚠️ ${who}, ${team.name} hediyesi gönderdi ama takım elenmiş.`);return;}queueGiftShots(source,repeat,who)}
+function queueGiftShots(source,count,attacker){
+ if(bombardmentActive||!source?.alive)return;
+ const targets=pickTargets(source,Math.max(1,count));
+ if(!targets.length){log('Atış için rakip tank kalmadı.');return;}
+ targets.forEach((target,i)=>{
+  const timer=setTimeout(()=>{
+   pendingGiftTimers.delete(timer);
+   if(!bombardmentActive&&source.alive&&target.alive)launchAttack(source,target,SHOT_DAMAGE,attacker);
+  },i*850);
+  pendingGiftTimers.add(timer);
+ });
+ log(`🎁 ${attacker}: ${source.name} ${targets.length} ayrı hedefe atış hazırlıyor!`);
+}
+function finishBombardment(){
+ const state=bombardmentState;
+ bombardmentState=null;bombardmentActive=false;
+ if(state)log(`💣 ${state.source.name} bombardımanı tamamladı!`);
+ checkWinner();
+}
+function fireNextBombardmentTarget(){
+ const state=bombardmentState;
+ if(!state||!bombardmentActive)return;
+ while(state.index<state.targets.length&&!state.targets[state.index].alive)state.index++;
+ if(state.index>=state.targets.length){finishBombardment();return;}
+ const target=state.targets[state.index];
+ const source=state.source;
+ if(!source.alive){finishBombardment();return;}
+ source.attack=null;
+ animateAttack(source,target,Math.max(100,target.hp),state.attacker,true);
+ log(`💣 ${source.name}, ${target.name} tankını bombardımana aldı!`);
+}
+function beginBombardment(data,teamId,who){
+ const source=tanks.find(t=>t.id===teamId);
+ if(!source){log(`⚠️ ${who}: Desteklediğin takım bulunamadı.`);return;}
+ if(!source.alive){log(`⚠️ ${who}: ${source.name} tankı elendiği için bombardıman yapamıyor.`);return;}
+ if(bombardmentActive){log(`💣 Bombardıman zaten devam ediyor; ${who} hediyesi beklemeye alınmadı.`);return;}
+ const targets=alive().filter(t=>t.id!==source.id);
+ if(!targets.length){log('Bombardıman için rakip tank kalmadı.');return;}
+ // Special gift cancels every queued shot, active missile and normal tank attack.
+ cancelAllNormalFire();
+ bombardmentActive=true;
+ bombardmentState={source,targets,attacker:who,index:0};
+ log(`🚨 ÖZEL BOMBARDIMAN! ${who}, ${source.name} takımını harekete geçirdi. Diğer bütün atışlar iptal edildi!`);
+ fireNextBombardmentTarget();
+}
+function handleGift(data){
+ const gift=String(data.giftName||'').toLocaleLowerCase('tr-TR');
+ const repeat=Math.max(1,Math.min(30,Number(data.repeatCount||1)));
+ const who=data.nickname||data.username||'İzleyici';
+ const key=supporterKey(data);
+ const isBombardment=gift.includes('bombard')||gift.includes('bomb')||gift.includes('bomba');
+
+ if(isBombardment){
+  const rememberedTeam=key?supporterTeamByUser.get(key):null;
+  if(!rememberedTeam){
+   log(`⚠️ ${who}: Önce bir takıma hediye gönder; Bombardıman o takım adına çalışır.`);
+   return;
+  }
+  beginBombardment(data,rememberedTeam,who);
+  return;
+ }
+
+ if(bombardmentActive){
+  log(`⛔ ${who}: Bombardıman sürerken normal atışlar geçersiz.`);
+  return;
+ }
+ const team=TEAM_CONFIG.find(t=>t.aliases.some(a=>gift.includes(a)));
+ if(!team){log(`🎁 ${who}: ${data.giftName||'Hediye'} geldi; takım eşleştirmesi yapılmamış.`);return;}
+ // The latest team gift from this sender becomes their Bombardman team.
+ rememberSupporterTeam(data,team.id);
+ const source=tanks.find(t=>t.id===team.id);
+ if(!source?.alive){log(`⚠️ ${who}, ${team.name} hediyesi gönderdi ama takım elenmiş.`);return;}
+ queueGiftShots(source,repeat,who);
+}
 function checkWinner(){const survivors=alive();if(survivors.length===1){const champ=survivors[0];$('winnerTitle').textContent=`🏆 ${champ.name} KAZANDI!`;$('winnerText').textContent=`${champ.emoji} ${champ.name} son tank olarak ayakta kaldı.`;$('winner').classList.add('show');log(`🏆 TUR ${round}: ${champ.name} kazandı! Yeni tur 8 saniye içinde başlayacak.`);clearTimeout(roundTimer);roundTimer=setTimeout(resetRound,8000)}else if(!survivors.length){$('winnerTitle').textContent='BERABERE!';$('winnerText').textContent='Bütün tanklar elendi.';$('winner').classList.add('show');clearTimeout(roundTimer);roundTimer=setTimeout(resetRound,8000)}}
 function resetRound(){clearTimeout(roundTimer);round++;$('roundLabel').textContent=`TUR ${round}`;$('winner').classList.remove('show');freshTanks();log('Yeni tur başladı. Beş takım da 100 HP ile hazır!')}
-function freshTanks(){for(const t of tanks){scene.remove(t.root);t.label?.remove()}tanks=TEAM_CONFIG.map((t,i)=>makeTank(t,i));projectiles.forEach(p=>{scene.remove(p.mesh);scene.remove(p.trail)});projectiles=[];effects.forEach(e=>scene.remove(e.object));effects=[];renderTeams()}
+function freshTanks(){clearPendingGiftShots();bombardmentActive=false;bombardmentState=null;for(const t of tanks){scene.remove(t.root);t.label?.remove()}tanks=TEAM_CONFIG.map((t,i)=>makeTank(t,i));projectiles.forEach(p=>{scene.remove(p.mesh);scene.remove(p.trail)});projectiles=[];effects.forEach(e=>scene.remove(e.object));effects=[];renderTeams()}
 function update(dt){
  const living=alive();
 
@@ -311,7 +408,7 @@ function update(dt){
    const local=desiredAngle-t.root.rotation.y;
    const turretReady=!t.turret||Math.abs(Math.atan2(Math.sin(local-t.turret.rotation.y),Math.cos(local-t.turret.rotation.y)))<.12;
    if(a.phase==='turn'&&hullReady&&turretReady){
-    a.phase='flight';createProjectile(t,target,a.damage,a.attacker);
+    a.phase='flight';createProjectile(t,target,a.damage,a.attacker,a.isBombardment);
    }
   }
  }
@@ -342,13 +439,27 @@ function update(dt){
   const pos=p.start.clone().lerp(p.end,k);pos.y+=Math.sin(k*Math.PI)*.8;
   p.mesh.position.copy(pos);p.trail.position.copy(pos);
   if(k>=1){
-   impact(p.target,p.source);p.target.hp=Math.max(0,p.target.hp-p.damage);
+   impact(p.target,p.source);
+   if(p.isBombardment){
+    p.target.hp=0;
+   }else{
+    p.target.hp=Math.max(0,p.target.hp-p.damage);
+   }
    if(p.target.hp===0&&p.target.alive){
     p.target.alive=false;p.source.kills++;
     p.target.root.traverse(o=>{if(o.isMesh&&o.material){o.material.transparent=true;o.material.opacity=.48;}});
    }
-   renderTeams();log(`💥 ${p.attacker||'Hediye'}: ${p.source.name}, ${p.target.name} tankını vurdu! -${p.damage} HP`);
-   scene.remove(p.mesh);scene.remove(p.trail);projectiles.splice(i,1);p.source.attack=null;checkWinner();
+   renderTeams();
+   log(p.isBombardment
+    ? `💥 ÖZEL BOMBARDIMAN: ${p.source.name}, ${p.target.name} tankını yok etti!`
+    : `💥 ${p.attacker||'Hediye'}: ${p.source.name}, ${p.target.name} tankını vurdu! -${p.damage} HP`);
+   scene.remove(p.mesh);scene.remove(p.trail);projectiles.splice(i,1);p.source.attack=null;
+   if(p.isBombardment){
+    if(bombardmentState)bombardmentState.index++;
+    setTimeout(fireNextBombardmentTarget,420);
+   }else{
+    checkWinner();
+   }
   }
  }
  for(let i=effects.length-1;i>=0;i--){
