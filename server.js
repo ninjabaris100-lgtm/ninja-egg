@@ -6,8 +6,8 @@ import { TikTokLiveConnection, WebcastEvent, ControlEvent } from "tiktok-live-co
 const app = express();
 const server = http.createServer(app);
 const PORT = Number(process.env.PORT || 3000);
-const TIKTOK_USERNAME = String(process.env.TIKTOK_USERNAME || "ninjacoretrader").replace(/^@/, "");
-app.get("/health", (_req, res) => res.json({ ok: true, service: "ninjabox-egg", tiktokConnected }));
+const TIKTOK_USERNAME = String(process.env.TIKTOK_USERNAME || "ninjaboxx").replace(/^@/, "");
+app.get("/health", (_req, res) => res.json({ ok: true, service: "ninjabox-tank-battle", tiktokConnected }));
 app.use(express.static(".", { extensions: ["html"] }));
 
 const wss = new WebSocketServer({ server });
@@ -97,7 +97,7 @@ function connectTikTok() {
   });
 }
 server.listen(PORT, () => {
-  console.log(`NINJABOX EGG sunucusu ${PORT} portunda çalışıyor.`);
+  console.log(`NINJABOX TANK SAVAŞI sunucusu ${PORT} portunda çalışıyor.`);
   console.log(`TikTok hesabı: @${TIKTOK_USERNAME}`);
   connectTikTok();
 });

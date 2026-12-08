@@ -1,437 +1,74 @@
 <!doctype html>
-<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>NINJA EGG Hayvan Testi</title>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>NINJABOX TANK SAVAŞI</title>
 <style>
-*{box-sizing:border-box}html,body{width:100%;height:100%;min-height:100%;overflow:hidden}body.fullscreen main{height:100dvh;overflow-y:auto}body.fullscreen #mainPanel{min-height:0}body.fullscreen .management{display:none!important}body.fullscreen .stage{height:min(58dvh,680px)}body.fullscreen #fullBtn{position:fixed;top:env(safe-area-inset-top,8px);right:12px;z-index:11000}body.video-playing{background:#000}body.video-playing main>*:not(#mainPanel){display:none!important}body.video-playing #mainPanel{position:fixed;inset:0;z-index:9999;margin:0;padding:0;border:0;border-radius:0;background:#000;width:100vw;height:100dvh;display:block}body.video-playing #mainPanel>*:not(#mainStage){display:none!important}body.video-playing #mainStage{position:fixed;inset:0;width:100vw;height:100dvh;max-height:none;border:0;border-radius:0;background:#000}body.video-playing .platform{display:none!important}body.video-playing #frameHold{position:fixed!important;inset:0;width:100vw;height:100dvh;z-index:10000;object-fit:cover;background:#000}body.video-playing #player{position:fixed!important;z-index:10001!important;inset:0;width:100vw!important;height:100dvh!important;max-height:none!important;display:block!important;object-fit:cover!important;background:#000;border:0;border-radius:0}body.video-playing #player.avaramu-music-vertical{object-fit:cover!important;width:100vw!important;height:100dvh!important;object-position:center center!important}body{margin:0;background:radial-gradient(circle at top,#39336e,#101327 65%);color:#f7f7ff;font:15px Arial,sans-serif}main{width:100%;height:100dvh;max-width:none;margin:0;padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom);display:flex;flex-direction:column;overflow-y:auto}h1{text-align:center;margin:8px}.sub{text-align:center;color:#c7c9e7;font-size:13px;margin-bottom:15px}.panel{background:#202443;border:1px solid #4b4d78;border-radius:14px;padding:10px;margin:5px 0;flex-shrink:0}.stage{height:min(31dvh,270px);background:linear-gradient(150deg,#302b64,#171b3a);border-radius:14px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}.note{position:absolute;top:14px;font-size:12px;letter-spacing:1px}.egg{width:145px;height:180px;border-radius:50% 50% 46% 46%/58% 58% 42% 42%;background:radial-gradient(ellipse at 35% 25%,#fff8d8,#ffd98c 28%,#f4a8d4 65%,#9d7af3);box-shadow:inset -13px -12px 22px #7049a966,0 0 35px #ffd16666;animation:breathe 3s infinite;z-index:1}.platform{position:absolute;bottom:25px;width:210px;height:25px;border-radius:50%;background:linear-gradient(90deg,#4e47bb,#28c7c6,#a45bdb);box-shadow:0 0 30px #7b65ff99}@keyframes breathe{50%{transform:scale(1.025)}}@keyframes shake{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(-3px) rotate(-1deg)}75%{transform:translateX(3px) rotate(1deg)}}.timer{text-align:center;font-size:clamp(38px,8vh,54px);font-weight:bold;color:#ffd166;margin-top:12px;font-variant-numeric:tabular-nums}.phase{text-align:center;color:#dedcff;font-size:13px}.bar{height:10px;background:#3b3e60;border-radius:20px;overflow:hidden;margin:12px 0}.bar>div{height:100%;width:0;background:linear-gradient(90deg,#8b5cf6,#31d7d0)}.stats{display:grid;grid-template-columns:1fr 1fr;gap:9px}.stat{background:#141832;border-radius:12px;padding:12px;text-align:center}.stat small{display:block;color:#bfc2df;margin-bottom:5px}.stat b{font-size:25px}button,.filebtn{display:block;width:100%;padding:13px;border:0;border-radius:11px;background:linear-gradient(100deg,#8b5cf6,#4f8cff);color:white;font-weight:bold;text-align:center;margin-top:9px;font-size:14px}button.secondary{background:#41466e}button.gold{background:linear-gradient(100deg,#f6b943,#f08a38);color:#211808}button:disabled{opacity:.45}input[type=file]{display:none}.status,.rules{font-size:11px;line-height:1.55;color:#c7cbea;margin-top:9px}.list{font-size:11px;color:#bfc2df;max-height:80px;overflow:auto;margin-top:7px}video{width:100%;max-height:60vh;background:#000;border-radius:12px}.videoWrap{display:none}.videoWrap.active{position:fixed;inset:0;z-index:20;background:#080a16;padding:12px;border-radius:0;margin:0;display:flex;flex-direction:column;justify-content:center}.videoWrap.active video{max-height:78dvh}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.topStats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:9px}
-.topStats>div{background:#141832;border:1px solid #4b4d78;border-radius:12px;padding:8px 10px;text-align:center}
-.topStats small{display:block;color:#c7cbea;font-size:10px;letter-spacing:.7px;margin-bottom:2px}
-.topTimer b{font-size:clamp(27px,6vh,38px);color:#ffd166;font-variant-numeric:tabular-nums}
-.topCoins b{font-size:clamp(25px,5.5vh,35px);color:#fff;font-variant-numeric:tabular-nums}
-.topCoins i{font-size:14px;color:#bfc2df;font-style:normal}
-.giftPrompt{background:linear-gradient(100deg,#633fc0,#285b9f);border:1px solid #8c7bff;border-radius:12px;padding:10px 12px;text-align:center;font-weight:bold;font-size:15px;margin-bottom:9px;box-shadow:0 0 18px #725bff33}
-.giftPrompt span{display:block;font-size:11px;font-weight:normal;color:#e2e5ff;margin-top:4px;line-height:1.35}
-.goalLine{text-align:center;font-size:17px;font-weight:700;line-height:1.35;color:#ffe19a;margin-top:12px;padding:8px 4px}
-.management{margin-top:8px}
-.management>b{display:block;font-size:19px;margin:4px 0 9px}
-body.video-playing .giftPrompt,body.video-playing .topStats,body.video-playing .giftStrip{display:none!important}
-.stage{height:clamp(480px,64dvh,760px);flex:1;min-height:480px}
-#waitVideo{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:cover;border-radius:14px;z-index:0;opacity:1;background:#171b3a}
-.stage:after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at center,transparent 35%,#11152d66 100%)}
-.egg{position:relative;z-index:3;width:clamp(150px,34vw,220px);height:clamp(190px,43vw,270px);transition:filter .4s,transform .4s}
-.platform{z-index:3}
-.note{z-index:4}
-.smokeFx{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 72%,#d8d8e855 0%,#aeb4d522 28%,transparent 60%);filter:blur(15px)}
-.stage.smoke .smokeFx{opacity:.9;animation:smokePulse 3s ease-in-out infinite}
-.stage.crack .egg{filter:drop-shadow(0 0 13px #ffe8a8);background:radial-gradient(ellipse at 35% 25%,#fff8d8,#ffd98c 28%,#f4a8d4 65%,#9d7af3)}
-.stage.crack .egg:after{content:"";position:absolute;inset:12% 20%;border-right:3px solid #fff3c6;border-bottom:3px solid #fff3c6;transform:rotate(22deg);opacity:.75;clip-path:polygon(45% 0,58% 20%,42% 34%,62% 52%,45% 70%,58% 100%,52% 100%,38% 72%,54% 52%,35% 34%,51% 20%,40% 0)}
-.stage.shake .egg{animation:shake .42s infinite,breathe 1.4s infinite}
-@keyframes smokePulse{0%,100%{transform:translateY(8px) scale(.92);opacity:.35}50%{transform:translateY(-8px) scale(1.08);opacity:.95}}
-.giftStrip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:13px 5px;margin:8px 0 2px;background:#171b39;border:1px solid #4b4d78;border-radius:12px}
-.giftIcon{text-align:center;min-width:0}
-.giftIcon b{display:block;font-size:clamp(24px,7vw,38px);line-height:1.25}
-.giftIcon small{display:block;font-size:9px;color:#d8daf2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#fullBtn{background:linear-gradient(100deg,#8b5cf6,#4f8cff);font-size:25px;line-height:1;padding:9px 12px;min-width:48px}
-.management{margin-top:14px;margin-bottom:18px;padding:14px}
-body.video-playing .stage:after{display:none}
-
-.waitLayer{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:cover;border-radius:14px;background:#171b3a;opacity:0;z-index:2;transition:opacity .12s linear}
-.waitLayer.active{opacity:1;z-index:3}
-#mainStage .egg,#mainStage .platform,#mainStage .smokeFx,#mainStage .note{display:none!important}
-#phase{display:none!important}
-
-.rewardLayer{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:cover;background:#000;opacity:0;z-index:4}
-body.video-playing .rewardLayer{position:fixed!important;inset:0;width:100vw!important;height:100dvh!important;max-height:none!important;display:block!important;object-fit:cover!important;background:#000;border:0;border-radius:0}
-body.video-playing .rewardLayer.rewardVisible{opacity:1!important;z-index:10002!important}
-body.video-playing .rewardLayer.rewardLoading{opacity:0!important;z-index:10003!important}
-</style></head><body><main>
-<div style="display:flex;align-items:center;justify-content:space-between;padding:4px 3px 8px"><h1 style="text-align:left;margin:0 0 0 10px;font-size:23px">🥚 NINJABOX EGG</h1><button id="fullBtn" aria-label="Tam ekran" title="Tam ekran" style="width:auto;margin:0;font-size:23px;padding:10px 13px;min-width:54px">⛶</button></div>
-
-<section class="panel" id="mainPanel">
-<div class="topStats">
-  <div class="topTimer"><small>GERİ SAYIM</small><b id="timer">03:00</b></div>
-  <div class="topCoins"><small>🎁 BİRİKEN COIN</small><b><span id="coins">0</span><i> / 50</i></b></div>
-</div>
-<div class="giftStrip" aria-label="Desteklenen hediyeler"><div class="giftIcon"><b>🌹</b><small>Gül</small></div><div class="giftIcon"><b>🎶</b><small>TikTok</small></div><div class="giftIcon"><b>🥴</b><small>Aşırı tepki</small></div><div class="giftIcon"><b>🧴</b><small>Parfüm</small></div><div class="giftIcon"><b>🍩</b><small>Donat</small></div><div class="giftIcon"><b>🥳</b><small>Bravo</small></div></div>
-<div class="stage smoke" id="mainStage"><video id="waitVideo" class="waitLayer active" muted playsinline webkit-playsinline preload="auto"></video><video id="waitVideoNext" class="waitLayer" muted playsinline webkit-playsinline preload="auto"></video><div class="smokeFx" aria-hidden="true"></div><div class="note" id="note" hidden></div><div class="egg" id="egg" hidden></div><div class="platform" hidden></div><video id="player" class="rewardLayer" playsinline webkit-playsinline preload="auto" style="display:none;width:100%;height:100%;object-fit:contain;background:#000;border-radius:14px"></video><video id="playerNext" class="rewardLayer" playsinline webkit-playsinline preload="auto" style="display:none;width:100%;height:100%;object-fit:contain;background:#000;border-radius:14px"></video><img id="frameHold" alt="" style="display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:5;background:#000"></div>
-<div class="phase" id="phase">İlk 60 saniye · Hafif duman</div><div class="bar"><div id="bar"></div></div>
-<div class="goalLine">50 coin tamamlandığında sürpriz açılır ✨</div>
+:root{--bg:#08110d;--panel:#111d17;--line:#294334;--text:#f4fff6;--muted:#9bb2a2;--gold:#ffd166}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:radial-gradient(ellipse at top,#1a3424,#07100b 65%);color:var(--text);font-family:Inter,system-ui,Arial,sans-serif}body{padding:12px;display:flex;justify-content:center}.app{width:min(100%,620px);display:flex;flex-direction:column;gap:10px}.top{display:flex;align-items:center;justify-content:space-between;background:#101c15;border:1px solid var(--line);border-radius:14px;padding:10px 13px}.brand{font-weight:950;letter-spacing:1.2px;font-size:18px}.brand span{color:#8df0a8}.status{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:6px}.dot{width:8px;height:8px;border-radius:50%;background:#e65b5b;display:inline-block}.dot.on{background:#55e28a;box-shadow:0 0 10px #55e28a}.giftbar{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;background:#030604;border:1px solid #344b3b;border-radius:12px;padding:8px 5px}.gift{min-width:0;text-align:center;font-size:10px;font-weight:800;color:#d9e8dd}.gift b{display:block;font-size:22px;line-height:28px}.gift small{display:block;color:#a5b8aa;font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.arena-wrap{position:relative;border:2px solid #36553e;border-radius:17px;overflow:hidden;background:#547b3e;box-shadow:0 12px 35px #0008}.arena{display:block;width:100%;height:auto;aspect-ratio:9/14}.arena-title{position:absolute;top:10px;left:50%;transform:translateX(-50%);padding:6px 13px;border-radius:20px;background:#07110bdc;border:1px solid #88aa70;color:#eaffdf;font-weight:900;font-size:12px;white-space:nowrap;letter-spacing:1px}.round{position:absolute;top:10px;right:10px;background:#07110bdc;padding:6px 9px;border-radius:9px;font-size:11px;font-weight:800}.teams{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.team{background:#111d17;border:1px solid var(--line);border-radius:11px;padding:7px 5px;text-align:center;min-width:0}.team.dead{opacity:.35;filter:grayscale(1)}.team .name{font-weight:950;font-size:12px}.hpbar{height:6px;border-radius:8px;background:#33443a;overflow:hidden;margin:6px 0 3px}.hpfill{height:100%;width:100%;background:linear-gradient(90deg,#45e47c,#b7f56d);transition:width .25s}.hp{font-size:10px;color:#c3d4c8;font-weight:800}.bottom{display:grid;grid-template-columns:1fr auto;gap:8px}.feed,.controls{background:#111d17;border:1px solid var(--line);border-radius:12px;padding:10px}.feed-title{font-size:11px;color:var(--muted);font-weight:900;margin-bottom:5px}.feed-line{font-size:11px;line-height:1.5;color:#e7f5e9;min-height:34px}.controls{display:flex;flex-direction:column;gap:6px;min-width:112px}button{border:0;border-radius:8px;padding:9px 11px;font-weight:900;color:#092012;background:#8df0a8;cursor:pointer}button.secondary{background:#26392d;color:#e6f5e9;border:1px solid #496450}.hint{text-align:center;color:#91a999;font-size:10px;line-height:1.5}.winner{position:absolute;inset:0;background:#020904d9;display:none;align-items:center;justify-content:center;text-align:center;padding:20px}.winner.show{display:flex}.winner-card{background:#13251a;border:2px solid var(--gold);border-radius:18px;padding:25px 22px;box-shadow:0 0 40px #f4c75b55}.winner-card h2{font-size:30px;margin:0 0 8px;color:var(--gold)}.winner-card p{margin:0 0 16px;color:#d9e9dc}.winner-card button{background:var(--gold)}
+@media(max-width:390px){body{padding:7px}.gift b{font-size:18px}.gift small{font-size:8px}.team{padding:6px 2px}.team .name{font-size:10px}.hp{font-size:9px}.controls{min-width:96px}}
+</style>
+</head>
+<body><main class="app">
+<header class="top"><div class="brand">NINJA<span>BOX</span> TANK SAVAŞI</div><div class="status"><i id="connectionDot" class="dot"></i><span id="connectionText">TikTok bekleniyor</span></div></header>
+<section class="giftbar" aria-label="Hediye takım eşleştirmeleri">
+<div class="gift"><b>🌹</b>BJK<small>Rose</small></div><div class="gift"><b>🎵</b>GS<small>TikTok</small></div><div class="gift"><b>💎</b>FB<small>GG</small></div><div class="gift"><b>💗</b>TS<small>Finger Heart</small></div><div class="gift"><b>🎧</b>AMD<small>Music</small></div><div class="gift"><b>💣</b>ÖZEL<small>Bombardiman</small></div>
 </section>
-<section class="panel management">
-<b>⚙️ Yönetim paneli</b>
-<div class="grid"><button id="start">▶ Geri sayımı başlat</button><button class="secondary" id="pause">Ⅱ Duraklat</button><button class="gold" id="add">+ 10 coin test et</button><button class="secondary" id="reset">Sıfırla</button></div>
-<div class="status">Test coin düğmesi yalnızca deneme içindir. Gerçek TikTok hediyeleri henüz bağlı değildir.</div>
-</section>
-<div class="status" id="videoStatus" style="display:none"></div>
-
+<div class="arena-wrap"><canvas id="arena" class="arena" width="720" height="1120"></canvas><div class="arena-title">SON TANK AYAKTA KALIR!</div><div class="round" id="roundLabel">TUR 1</div><div class="winner" id="winner"><div class="winner-card"><h2 id="winnerTitle">🏆 KAZANAN</h2><p id="winnerText">Son tank ayakta kaldı!</p><button id="nextRound">YENİ TURU BAŞLAT</button></div></div></div>
+<section class="teams" id="teams"></section>
+<div class="bottom"><section class="feed"><div class="feed-title">CANLI SAVAŞ AKIŞI</div><div class="feed-line" id="feed">Tanklar hazır. Takım hediyesi geldiğinde atış başlayacak.</div></section><section class="controls"><button id="demo">DEMO ATIŞ</button><button class="secondary" id="reset">SIFIRLA</button></section></div>
+<div class="hint">Her takım hediyesi 1 atış yapar. Her atış 10 can götürür. Bombardiman tüm rakiplere hasar verir.<br>Hediye eşleşmeleri: Rose → BJK · TikTok → GS · GG → FB · Finger Heart → TS · Music → AMD</div>
 </main>
 <script>
-const TARGET=50,ROUND=180;let coins=0,remaining=ROUND,running=false,interval=null,videos=[],deck=[],url=null,playing=false,selectedFiles=[],lastFrameData='',lastFrameAt=0,rewardPlayerIndex=-1,rewardToken=0;
+// Hediye adları TikTok'tan gelen giftName alanıyla eşleştirilir.
+const TEAM_CONFIG=[
+ {id:'BJK',name:'BJK',emoji:'🦅',color:'#e8e8e8',aliases:['rose','gül','bjk']},
+ {id:'GS',name:'GS',emoji:'🦁',color:'#ffb52e',aliases:['tiktok','gg tiktok','gs']},
+ {id:'FB',name:'FB',emoji:'💛',color:'#ffe14a',aliases:['gg','diamond','fb']},
+ {id:'TS',name:'TS',emoji:'💗',color:'#75c9ef',aliases:['finger heart','kalp parmak','ts']},
+ {id:'AMD',name:'AMD',emoji:'🎧',color:'#f06b72',aliases:['music','sound','amd']}
+];
+const MAX_HP=100,SHOT_DAMAGE=10,BOMB_DAMAGE=20;
+const canvas=document.getElementById('arena'),ctx=canvas.getContext('2d');
+const positions=[{x:165,y:260,a:.55},{x:545,y:270,a:2.4},{x:360,y:475,a:-.7},{x:170,y:790,a:-.25},{x:555,y:820,a:2.8}];
+let tanks=[],shots=[],round=1,ws=null,feedTimer=null,roundTimer=null;
 const $=id=>document.getElementById(id);
-const GITHUB_BASE='https://raw.githubusercontent.com/ninjabaris100-lgtm/ninja-egg/main/images/';
-const REMOTE_FILES=['fail1.mp4','fail1_video.mp4','fail3.mp4','fail3_video.mp4','hangi_serefsiz.mp4','hangi_serefsiz_video.mp4','hayvan_1.mp4','hayvan_6.mp4','sarki1.mp4','sarki1_video.mp4',...Array.from({length:6},(_,i)=>`bekleme${i+1}.mp4`)].map(name=>({name,url:GITHUB_BASE+encodeURIComponent(name),size:1}));
-const WAIT_FILES=Array.from({length:6},(_,i)=>({name:`bekleme${i+1}.mp4`,url:GITHUB_BASE+`bekleme${i+1}.mp4`}));
-let waitIndex=-1;
-function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
-function shuffle(a){let b=[...a];for(let i=b.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
-function update(){
- $('timer').textContent=fmt(remaining);$('coins').textContent=coins;
- $('bar').style.width=((ROUND-remaining)/ROUND*100)+'%';
+function freshTanks(){tanks=TEAM_CONFIG.map((t,i)=>({...t,hp:MAX_HP,alive:true,x:positions[i].x,y:positions[i].y,angle:positions[i].a,kills:0}));shots=[];renderTeams();draw();}
+function renderTeams(){ $('teams').innerHTML=tanks.map(t=>`<div class="team ${t.alive?'':'dead'}"><div class="name" style="color:${t.color}">${t.emoji} ${t.name}</div><div class="hpbar"><div class="hpfill" style="width:${t.hp}%"></div></div><div class="hp">${t.hp} HP</div></div>`).join(''); }
+function log(message){$('feed').textContent=message;}
+function alive(){return tanks.filter(t=>t.alive)}
+function pickTarget(source){const candidates=alive().filter(t=>t.id!==source.id);return candidates.length?candidates[Math.floor(Math.random()*candidates.length)]:null}
+function shoot(source,damage,all=false,attacker='izleyici'){
+ if(!source?.alive)return;
+ const targets=all?alive().filter(t=>t.id!==source.id):[pickTarget(source)].filter(Boolean);
+ if(!targets.length)return;
+ for(const target of targets){target.hp=Math.max(0,target.hp-damage);shots.push({x:source.x,y:source.y,tx:target.x,ty:target.y,life:1,color:source.color});if(target.hp===0){target.alive=false;source.kills++;}}
+ renderTeams();draw();
+ log(all?`💣 ${attacker} bombardıman yaptı! Rakip tanklar ${damage} hasar aldı.`:`💥 ${attacker} → ${source.name} ateş etti! ${targets[0].name} tankı -${damage} HP`);
+ checkWinner();
 }
-function normName(name){
- return name.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function handleGift(data){const gift=String(data.giftName||'').toLocaleLowerCase('tr-TR');const repeat=Math.max(1,Number(data.repeatCount||1));const who=data.nickname||data.username||'İzleyici';
+ if(gift.includes('bombard')||gift.includes('bomb')||gift.includes('bomba')){const sender=alive()[Math.floor(Math.random()*alive().length)];if(sender)shoot(sender,BOMB_DAMAGE,true,who);return;}
+ const team=TEAM_CONFIG.find(t=>t.aliases.some(a=>gift.includes(a)));
+ if(!team){log(`🎁 ${who}: ${data.giftName||'Hediye'} geldi. Bu hediye henüz takıma eşlenmedi.`);return;}
+ const source=tanks.find(t=>t.id===team.id);if(!source?.alive){log(`⚠️ ${who}, ${team.name} hediyesi gönderdi ama takım elenmiş durumda.`);return;}
+ shoot(source,Math.min(50,SHOT_DAMAGE*repeat),false,who);
 }
-function findAny(all,names){
- const wanted=names.map(normName);
- return all.find(f=>wanted.includes(normName(f.name)));
-}
-function setFiles(list){
- const all=[...list];selectedFiles=all;
- const animals=all.filter(f=>/^hayvan_(?:[1-9]|1[01])\.mp4$/i.test(f.name))
-   .sort((a,b)=>+a.name.match(/_(\d+)/)[1]-+b.name.match(/_(\d+)/)[1]);
- const avaramu=findAny(all,['avaramu.mp4']);
- const music=findAny(all,['avaramu_muzigi.mp4']);
- const serefsiz=findAny(all,['hangi_serefsiz.mp4']);
- const serefsizVideo=findAny(all,['hangi_serefsiz_video.mp4']);
- const pairGroups=[];
- // Fail, şarkı, viral ve diğer özel kategoriler: her ana video bir tur girdisidir;
- // *_video devam klipleri ayrı rastgele girdiye dönüşmez.
- const pairSpecs=[
-   {key:'fail',label:'Fail',main:n=>[`fail${n}.mp4`],follow:n=>[`fail${n}_video.mp4`]},
-   {key:'sarki',label:'Şarkı',main:n=>[`sarki${n}.mp4`],follow:n=>[`sarki${n}_video.mp4`]},
-   {key:'viral',label:'Viral',main:n=>[`viral${n}.mp4`],follow:n=>[`viral${n}_video.mp4`]},
-   {key:'filmdizi',label:'Film/Dizi',main:n=>[`filmdizi${n}.mp4`],follow:n=>[`fimdizi${n}_video.mp4`,`filmdizi${n}_video.mp4`]},
-   {key:'yetenek',label:'Yetenek',main:n=>[`yetenek${n}.mp4`],follow:n=>[`yetenek${n}_video.mp4`]},
-   {key:'gerilim',label:'Gerilim',main:n=>[`gerilim${n}.mp4`],follow:n=>[`gerilim${n}_video.mp4`]},
-   {key:'illizyon',label:'İllüzyon',main:n=>[`illizyon${n}.mp4`,`ilizyon${n}.mp4`],follow:n=>[`ilizyon${n}_video.mp4`,`illizyon${n}_video.mp4`]},
-   {key:'yapayzeka',label:'Yapay Zekâ',main:n=>[`yapayzeka${n}.mp4`,`yapayzeka${n}_mp4`],follow:n=>[`yapayzeka${n}_video.mp4`,`yapayzeka${n}_video_mp4`]},
-   {key:'irem',label:'İrem',main:n=>[`irem${n}.mp4`,`irem${n}_mp4`],follow:n=>[`irem${n}_video.mp4`,`irem${n}_video_mp4`]}
- ];
- for(const spec of pairSpecs){
-   const pairs=Array.from({length:15},(_,i)=>{
-     const n=i+1;
-     return {key:spec.key,label:spec.label,n,main:findAny(all,spec.main(n)),follow:findAny(all,spec.follow(n))};
-   });
-   pairGroups.push(...pairs);
- }
- const pairMains=pairGroups.filter(x=>x.main).map(x=>x.main);
- videos=[...animals,...(avaramu?[avaramu]:[]),...(serefsiz?[serefsiz]:[]),...pairMains];
- deck=shuffle(videos);
- const groupStatus=pairSpecs.map(spec=>{
-   const found=pairGroups.filter(x=>x.key===spec.key&&x.main).length;
-   const ready=pairGroups.filter(x=>x.key===spec.key&&x.main&&x.follow).length;
-   return `${spec.label}: ${found}/15 ana · ${ready} eşleşme`;
+function checkWinner(){const survivors=alive();if(survivors.length===1){const champ=survivors[0];$('winnerTitle').textContent=`🏆 ${champ.name} KAZANDI!`;$('winnerText').textContent=`${champ.emoji} ${champ.name} takımı son tank olarak ayakta kaldı.`;$('winner').classList.add('show');log(`🏆 TUR ${round}: ${champ.name} takımı kazandı! Yeni tur 8 saniye içinde başlayacak.`);clearTimeout(roundTimer);roundTimer=setTimeout(resetRound,8000);}else if(survivors.length===0){$('winnerTitle').textContent='BERABERE!';$('winnerText').textContent='Bütün tanklar aynı anda elendi.';$('winner').classList.add('show');clearTimeout(roundTimer);roundTimer=setTimeout(resetRound,8000);}}
+function resetRound(){clearTimeout(roundTimer);round++;$('roundLabel').textContent=`TUR ${round}`;$('winner').classList.remove('show');freshTanks();log('Yeni tur başladı. Beş takım da 100 HP ile savaşa hazır!');}
+function draw(){const w=720,h=1120;ctx.clearRect(0,0,w,h);ctx.fillStyle='#64884a';ctx.fillRect(0,0,w,h);
+ // grass texture and arena markings
+ for(let i=0;i<260;i++){const x=(i*137)%w,y=(i*263)%h;ctx.strokeStyle=i%2?'#78995b':'#4f753d';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+5,y-8);ctx.stroke();}
+ ctx.strokeStyle='#d4e2b144';ctx.lineWidth=5;ctx.setLineDash([12,15]);ctx.beginPath();ctx.arc(360,560,300,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+ // tracks / tanks
+ tanks.forEach(t=>{if(!t.alive)return;ctx.save();ctx.translate(t.x,t.y);ctx.rotate(t.angle);ctx.fillStyle='#17221a';ctx.fillRect(-39,-28,78,56);ctx.fillStyle=t.color;ctx.fillRect(-31,-22,62,44);ctx.fillStyle='#24392a';ctx.fillRect(-13,-17,27,34);ctx.fillStyle='#18251b';ctx.fillRect(-5,-47,10,38);ctx.fillStyle='#dcebdc';ctx.globalAlpha=.7;ctx.fillRect(-23,-25,9,6);ctx.fillRect(14,19,9,6);ctx.restore();
+ ctx.fillStyle='#07110be8';roundRect(t.x-47,t.y-76,94,27,8);ctx.fill();ctx.fillStyle=t.color;ctx.font='bold 22px system-ui';ctx.textAlign='center';ctx.fillText(`${t.name} ${t.hp}`,t.x,t.y-56);
+ ctx.fillStyle='#1a2b1e';roundRect(t.x-42,t.y-43,84,9,5);ctx.fill();ctx.fillStyle=t.hp>40?'#55ed87':'#ff5959';roundRect(t.x-42,t.y-43,84*t.hp/100,9,5);ctx.fill();
  });
- const status=[
-   avaramu?(music?'Avaramu müzik hazır':'Avaramu müzik eksik'):'Avaramu yok',
-   serefsiz?(serefsizVideo?'Hangi Şerefsiz video hazır':'Hangi Şerefsiz videosu eksik'):'Hangi Şerefsiz yok',
-   ...groupStatus
- ].join(' · ');
- const fileStatus=$('fileStatus'),fileList=$('fileList');
- if(fileStatus)fileStatus.textContent=animals.length+' / 11 hayvan · '+status;
- if(fileList)fileList.textContent=[
-   ...animals.map(f=>f.name),
-   ...(avaramu?[avaramu.name]:[]),...(music?[music.name]:[]),
-   ...(serefsiz?[serefsiz.name]:[]),...(serefsizVideo?[serefsizVideo.name]:[]),
-   ...pairGroups.flatMap(x=>[...(x.main?[x.main.name]:[]),...(x.follow?[x.follow.name]:[])])
- ].join(' · ')||'Uygun dosya bulunamadı. Dosya adlarını kontrol et.';
+ shots=shots.filter(s=>s.life>0);shots.forEach(s=>{ctx.strokeStyle=s.color;ctx.lineWidth=8;ctx.globalAlpha=s.life;ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(s.tx,s.ty);ctx.stroke();ctx.fillStyle='#fff5b0';ctx.beginPath();ctx.arc(s.tx,s.ty,10,0,Math.PI*2);ctx.fill();s.life-=.08;});ctx.globalAlpha=1;if(shots.length)requestAnimationFrame(draw);
 }
-
-let waitCurrent=0,waitReady=false,waitSwapTimer=null;
-function setWaitingClip(index){
- if(index===waitIndex && waitReady)return;
- const item=WAIT_FILES[index];if(!item)return;
- waitIndex=index;waitReady=false;
- const current=$(waitCurrent===0?'waitVideo':'waitVideoNext');
- const next=$(waitCurrent===0?'waitVideoNext':'waitVideo');
- next.pause();next.removeAttribute('src');next.load();
- next.src=item.url;next.muted=true;next.loop=false;next.playsInline=true;next.preload='auto';
- const activate=()=>{
-   if(waitReady||index!==waitIndex)return;
-   waitReady=true;
-   const p=next.play();
-   if(p&&p.catch)p.catch(()=>{});
-   next.classList.add('active');current.classList.remove('active');
-   waitCurrent=waitCurrent===0?1:0;
-   // Keep the old layer available until the new one has painted.
-   setTimeout(()=>{current.pause();},180);
- };
- next.addEventListener('canplay',activate,{once:true});
- next.addEventListener('error',()=>{waitReady=false;}, {once:true});
- next.load();
- if(next.readyState>=3)activate();
-}
-function syncWaitingVideo(){
- const elapsed=ROUND-remaining,index=Math.floor(elapsed/10)%6;
- setWaitingClip(index);
-}
-function pause(){running=false;clearInterval(interval);interval=null;$('start').disabled=false;$('waitVideo').pause();$('waitVideoNext').pause()}
-function start(){if(playing||running)return;remaining=ROUND;update();running=true;$('start').disabled=true;syncWaitingVideo();const activeWait=$(waitCurrent===0?'waitVideo':'waitVideoNext');activeWait.play().catch(()=>{});interval=setInterval(()=>{remaining--;update();syncWaitingVideo();if(remaining<=0){pause();if(coins>=TARGET){coins-=TARGET;update();playRandom()}else{remaining=ROUND;update();start()}}},1000)}
-function add(n){if(playing)return;coins+=n;update();if(coins>=TARGET&&!playing){pause();coins-=TARGET;update();playRandom()}}
-function playClip(file, afterClip=null, label=''){
- if(!file || !file.url){
-   showPlaybackError('Video bağlantısı bulunamadı: '+(file?.name||'Bilinmeyen video'));
-   return;
- }
- // Hediye geldiği anda geri sayımı ve iki bekleme oynatıcısını durdur.
- playing=true;running=false;clearInterval(interval);interval=null;
- $('waitVideo').pause();$('waitVideoNext').pause();
- document.body.classList.add('video-playing');
- $('egg').style.display='none';$('note').style.display='none';
-
- // Diğer ödül oynatıcısında yeni klibi hazırla. Önceki görüntü, yeni klibin
- // ilk kare gösterilene kadar görünür kalır.
- const nextIndex=rewardPlayerIndex===0?1:0;
- const target=$(nextIndex===0?'player':'playerNext');
- const previous=rewardPlayerIndex===0?$('player'):(rewardPlayerIndex===1?$('playerNext'):null);
- const token=++rewardToken;
- let shown=false,playRequested=false,frameRequest=null,timeoutId=null;
- target.pause();
- target.onended=null;target.onerror=null;
- target.removeAttribute('src');target.load();
- target.classList.remove('rewardVisible','rewardLoading');
- target.classList.add('rewardLoading');
- target.style.display='block';target.style.opacity='0';
- target.crossOrigin='anonymous';target.controls=false;target.muted=false;
- target.playsInline=true;target.preload='auto';
- target.classList.toggle('avaramu-music-vertical',/^avaramu_muzigi\.mp4$/i.test(file.name));
-
- const isCurrent=()=>token===rewardToken;
- const showFrame=()=>{
-   if(shown||!isCurrent())return;
-   if(target.readyState<2||!target.videoWidth||!target.videoHeight)return;
-   shown=true;clearTimeout(timeoutId);
-   target.classList.remove('rewardLoading');
-   target.classList.add('rewardVisible');
-   target.style.display='block';target.style.opacity='1';
-   if(previous){
-     previous.classList.remove('rewardVisible','rewardLoading');
-     previous.pause();previous.style.display='none';previous.style.opacity='0';
-   }
-   rewardPlayerIndex=nextIndex;
-   $('videoStatus').textContent=label||('🐾 Sürpriz: '+file.name+' · Kalan havuz: '+deck.length+' video');
-   $('videoStatus').style.display='none';
-   $('mainStage').onclick=null;
- };
- const waitForPresentedFrame=()=>{
-   if(shown||!isCurrent())return;
-   if(target.readyState<2||!target.videoWidth||!target.videoHeight)return;
-   if(typeof target.requestVideoFrameCallback==='function'){
-     try{
-       frameRequest=target.requestVideoFrameCallback(()=>showFrame());
-       // Some Android decoders don't dispatch requestVideoFrameCallback
-       // consistently; decoded data is a safe fallback after a short wait.
-       setTimeout(()=>{if(!shown&&isCurrent())showFrame()},700);
-     }catch(e){setTimeout(showFrame,120);}
-   }else{
-     requestAnimationFrame(()=>requestAnimationFrame(showFrame));
-   }
- };
- const startPlayback=()=>{
-   if(playRequested||!isCurrent())return;
-   playRequested=true;
-   target.muted=false;
-   let promise;
-   try{promise=target.play()}catch(e){promise=Promise.reject(e)}
-   if(promise&&promise.catch){
-     promise.catch(()=>{
-       if(!isCurrent())return;
-       // Try muted autoplay only if the browser rejects audible autoplay.
-       target.muted=true;
-       let mutedPromise;
-       try{mutedPromise=target.play()}catch(e){mutedPromise=Promise.reject(e)}
-       if(mutedPromise&&mutedPromise.catch){
-         mutedPromise.catch(err=>{
-           playRequested=false;
-           $('videoStatus').style.display='block';
-           $('videoStatus').textContent='Oynatma izni bekleniyor. Video alanına bir kez dokun.';
-         });
-       }
-     });
-   }
- };
- const failCurrent=(message)=>{
-   if(!isCurrent()||shown)return;
-   clearTimeout(timeoutId);
-   if(frameRequest!==null&&typeof target.cancelVideoFrameCallback==='function'){
-     try{target.cancelVideoFrameCallback(frameRequest)}catch(e){}
-   }
-   target.pause();target.onended=null;target.onerror=null;
-   target.removeAttribute('src');target.load();
-   target.classList.remove('rewardVisible','rewardLoading');
-   target.style.display='none';target.style.opacity='0';
-   $('videoStatus').style.display='block';$('videoStatus').textContent=message;
-   // If this was a paired clip, skip the failed item and continue its partner;
-   // otherwise return to waiting mode without leaving a black screen.
-   if(afterClip){const next=afterClip;setTimeout(next,200)}
-   else finish();
- };
- target.onerror=()=>{
-   const e=target.error;
-   failCurrent('Video açılamadı: '+file.name+' · Hata '+(e?e.code:'bilinmiyor'));
- };
- target.onended=()=>{
-   if(!isCurrent())return;
-   if(afterClip){
-     const next=afterClip;
-     target.onended=null;
-     next();
-   }else finish();
- };
- target.addEventListener('loadeddata',startPlayback,{once:true});
- target.addEventListener('playing',waitForPresentedFrame,{once:true});
- $('mainStage').onclick=()=>{
-   if(!isCurrent())return;
-   target.muted=false;
-   const p=target.play();
-   if(p&&p.catch)p.catch(()=>{target.muted=true;target.play().catch(()=>{})});
- };
- target.src=file.url;
- target.load();
- // Some Android builds miss loadeddata while already reporting enough data.
- setTimeout(()=>{
-   if(!isCurrent()||shown)return;
-   if(target.readyState>=2)startPlayback();
- },1200);
- // Never leave the stream in a black/fullscreen loading state indefinitely.
- timeoutId=setTimeout(()=>{
-   if(!shown&&isCurrent())failCurrent('Video yüklemesi zaman aşımına uğradı: '+file.name);
- },15000);
-}
-function showPlaybackError(message){
- $('videoStatus').style.display='block';$('videoStatus').textContent=message;
- playing=false;remaining=ROUND;update();if(!running)start();
-}
-
-let eggVideoGroups=[];
-let introDeck=[];
-let eggPoolsReady=false;
-
-function shuffleDeck(items){
-  return shuffle(items);
-}
-
-function resetVideoPools(){
-  for(const group of eggVideoGroups) group.deck=shuffleDeck(group.files);
-  introDeck=shuffleDeck(eggVideoGroups.map(group=>group.key));
-}
-
-async function loadNewVideoPools(){
-  eggPoolsReady=false;
-  try{
-    const response=await fetch('https://api.github.com/repos/ninjabaris100-lgtm/ninja-egg/contents/images?ref=main',{cache:'no-store'});
-    if(!response.ok) throw new Error('GitHub dosya listesi alınamadı: '+response.status);
-    const entries=await response.json();
-    const byName=new Map(entries.filter(x=>x.type==='file').map(x=>[normName(x.name),x.name]));
-    const makeFile=name=>({name,url:GITHUB_BASE+encodeURIComponent(name),size:1});
-
-    const birMain=byName.get('bir.mp4');
-    const ikiMain=byName.get('iki.mp4');
-    const birFiles=entries
-      .filter(x=>x.type==='file' && /^(?:[1-9]\d*)\.mp4$/i.test(x.name))
-      .sort((a,b)=>Number(a.name.match(/^(\d+)/)[1])-Number(b.name.match(/^(\d+)/)[1]))
-      .map(x=>makeFile(x.name));
-    const ikiFiles=entries
-      .filter(x=>x.type==='file' && /^iki_[1-9]\d*\.mp4$/i.test(x.name))
-      .sort((a,b)=>Number(a.name.match(/^iki_(\d+)/i)[1])-Number(b.name.match(/^iki_(\d+)/i)[1]))
-      .map(x=>makeFile(x.name));
-
-    eggVideoGroups=[];
-    if(birMain && birFiles.length) eggVideoGroups.push({key:'bir',main:makeFile(birMain),files:birFiles,deck:[]});
-    if(ikiMain && ikiFiles.length) eggVideoGroups.push({key:'iki',main:makeFile(ikiMain),files:ikiFiles,deck:[]});
-    if(!eggVideoGroups.length) throw new Error('images klasöründe Bir.mp4 + numaralı videolar veya iki.mp4 + iki_numara.mp4 videoları bulunamadı.');
-    resetVideoPools();
-    eggPoolsReady=true;
-    const summary=eggVideoGroups.map(g=>g.main.name+' + '+g.files.length+' video').join(' · ');
-    $('videoStatus').textContent='Yumurta videoları hazır: '+summary;
-    $('videoStatus').style.display='none';
-  }catch(error){
-    eggPoolsReady=false;
-    $('videoStatus').textContent='Yumurta videoları yüklenemedi: '+error.message;
-    $('videoStatus').style.display='block';
-    console.error(error);
-  }
-}
-
-function playRandom(){
-  if(!eggPoolsReady || !eggVideoGroups.length){
-    $('videoStatus').style.display='block';
-    $('videoStatus').textContent='Yumurta videolarının GitHub listesinin yüklenmesi bekleniyor veya dosyalar bulunamadı.';
-    return;
-  }
-
-  // Her kategori kendi video destesini kullanır. Bir kategori tükenince
-  // diğer kategorinin videoları bitene kadar yeniden seçilmez.
-  let available=eggVideoGroups.filter(group=>group.deck.length>0);
-  if(!available.length){
-    resetVideoPools();
-    available=eggVideoGroups.filter(group=>group.deck.length>0);
-  }
-
-  // Ana videolar da iki kategori arasında rastgele ve desteli seçilir.
-  let groupKey;
-  while(introDeck.length){
-    const candidate=introDeck.pop();
-    if(available.some(group=>group.key===candidate)){
-      groupKey=candidate;
-      break;
-    }
-  }
-  if(!groupKey){
-    introDeck=shuffleDeck(available.map(group=>group.key));
-    groupKey=introDeck.pop();
-  }
-
-  const group=eggVideoGroups.find(item=>item.key===groupKey);
-  const nextFile=group.deck.pop();
-  // Bir grubunda Bir.mp4 gösterilmez; doğrudan numaralı klip açılır.
-  if(group.key==='bir'){
-    playClip(nextFile,null,'🎬 '+nextFile.name);
-  }else{
-    playClip(group.main,()=>playClip(nextFile,null,'🎬 '+nextFile.name));
-  }
-}
-function finish(){
- if(!playing)return;
- playing=false;running=false;clearInterval(interval);interval=null;
- document.body.classList.remove('video-playing');
- rewardToken++;rewardPlayerIndex=-1;
- for(const id of ['player','playerNext']){
-   const v=$(id);v.onended=null;v.onerror=null;v.pause();
-   v.removeAttribute('src');v.load();
-   v.classList.remove('rewardVisible','rewardLoading');
-   v.style.display='none';v.style.opacity='0';v.muted=false;
- }
- const hold=$('frameHold');hold.style.display='none';hold.removeAttribute('src');
- lastFrameData='';lastFrameAt=0;
- $('videoStatus').style.display='none';
- remaining=ROUND;waitIndex=-1;waitReady=false;update();
- start();
-}
-setFiles(REMOTE_FILES);setWaitingClip(0);loadNewVideoPools();
-$('player').addEventListener('timeupdate',()=>{
- const v=$('player'),now=Date.now();
- if(v.readyState<2||!v.videoWidth||!v.videoHeight||now-lastFrameAt<450)return;
- try{
-   const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;
-   c.getContext('2d').drawImage(v,0,0,c.width,c.height);
-   lastFrameData=c.toDataURL('image/jpeg',0.82);lastFrameAt=now;
- }catch(e){}
-});
-$('player').onended=finish;
-function toggleFullscreen(){
- const active=document.body.classList.contains('fullscreen')||!!document.fullscreenElement;
- if(active){
-   document.body.classList.remove('fullscreen');
-   if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
- }else{
-   document.body.classList.add('fullscreen');
-   if(document.documentElement.requestFullscreen){
-     const req=document.documentElement.requestFullscreen();
-     if(req&&req.catch)req.catch(()=>{});
-   }
- }
-}
-$('fullBtn').onclick=toggleFullscreen;
-$('start').onclick=()=>{start();};
-$('pause').onclick=pause;$('add').onclick=()=>add(10);$('reset').onclick=()=>{pause();playing=false;document.body.classList.remove('video-playing');$('player').pause();$('player').removeAttribute('src');$('player').load();$('player').style.display='none';$('player').style.opacity='0';$('playerNext').pause();$('playerNext').removeAttribute('src');$('playerNext').load();$('playerNext').style.display='none';$('playerNext').style.opacity='0';rewardToken++;rewardPlayerIndex=-1;$('frameHold').style.display='none';$('frameHold').removeAttribute('src');lastFrameData='';lastFrameAt=0;waitIndex=-1;$('waitVideo').pause();$('waitVideo').currentTime=0;$('frameHold').style.display='none';$('frameHold').removeAttribute('src');lastFrameData='';lastFrameAt=0;$('videoStatus').style.display='none';coins=0;remaining=ROUND;resetVideoPools();update();setWaitingClip(0)};document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)document.body.classList.add('fullscreen');else if(!document.body.dataset.cssFullscreen)document.body.classList.remove('fullscreen')});$('fullBtn').addEventListener('click',()=>{document.body.dataset.cssFullscreen=document.body.classList.contains('fullscreen')?'1':'';});update();
+function roundRect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+function connect(){const proto=location.protocol==='https:'?'wss':'ws';try{ws=new WebSocket(`${proto}://${location.host}`);ws.onopen=()=>{ $('connectionDot').classList.add('on');$('connectionText').textContent='TikTok bağlı';};ws.onclose=()=>{ $('connectionDot').classList.remove('on');$('connectionText').textContent='Bağlantı bekleniyor';setTimeout(connect,4000);};ws.onerror=()=>ws.close();ws.onmessage=e=>{try{const d=JSON.parse(e.data);if(d.type==='status'){$('connectionDot').classList.toggle('on',!!d.tiktokConnected);$('connectionText').textContent=d.tiktokConnected?'TikTok bağlı':'TikTok LIVE bekleniyor';}else if(d.type==='gift')handleGift(d);else if(d.type==='gift_unpriced')handleGift({...d,repeatCount:1});}catch(err){console.error(err);}};}catch(e){console.error(e);}}
+$('demo').onclick=()=>{const team=alive()[Math.floor(Math.random()*alive().length)];if(team)shoot(team,SHOT_DAMAGE,false,'DEMO');};$('reset').onclick=()=>{clearTimeout(roundTimer);round=1;$('roundLabel').textContent='TUR 1';$('winner').classList.remove('show');freshTanks();log('Oyun sıfırlandı. Bütün takımlar 100 HP ile hazır.');};$('nextRound').onclick=resetRound;
+freshTanks();connect();
 </script></body></html>
