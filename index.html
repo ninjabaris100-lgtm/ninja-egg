@@ -36,11 +36,11 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
 
 const TEAM_CONFIG=[
- {id:'BJK',name:'BJK',emoji:'🦅',color:'#e8e8e8',aliases:['rose','gül','bjk']},
- {id:'GS',name:'GS',emoji:'🦁',color:'#ffb52e',aliases:['tiktok','gg tiktok','gs']},
- {id:'FB',name:'FB',emoji:'💛',color:'#ffe14a',aliases:['gg','diamond','fb']},
- {id:'TS',name:'TS',emoji:'💗',color:'#75c9ef',aliases:['finger heart','kalp parmak','ts']},
- {id:'AMD',name:'AMD',emoji:'🎧',color:'#f06b72',aliases:['music','sound','amd']}
+ {id:'BJK',name:'BJK',emoji:'🦅',color:'#eeeeee',accent:'#171717',aliases:['rose','gül','bjk']},
+ {id:'GS',name:'GS',emoji:'🦁',color:'#d92732',accent:'#f4c542',aliases:['tiktok','gg tiktok','gs']},
+ {id:'FB',name:'FB',emoji:'💛',color:'#102b62',accent:'#f6d23b',aliases:['gg','diamond','fb']},
+ {id:'TS',name:'TS',emoji:'💗',color:'#7d1838',accent:'#62b8df',aliases:['finger heart','kalp parmak','ts']},
+ {id:'AMD',name:'AMD',emoji:'🎧',color:'#176b45',accent:'#d83a43',aliases:['music','sound','amd']}
 ];
 const MAX_HP=100,SHOT_DAMAGE=10,BOMB_DAMAGE=20;
 const arena=document.getElementById('arena'),$=id=>document.getElementById(id);
@@ -53,26 +53,33 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(22,32),new THREE.MeshStandar
 const grassGeo=new THREE.BufferGeometry(),grassPts=[];for(let i=0;i<380;i++){let x=(Math.random()-.5)*20,z=(Math.random()-.5)*29;grassPts.push(x,.005,z)}grassGeo.setAttribute('position',new THREE.Float32BufferAttribute(grassPts,3));scene.add(new THREE.Points(grassGeo,new THREE.PointsMaterial({color:0x8da86a,size:.075})));
 const ring=new THREE.Mesh(new THREE.TorusGeometry(8.1,.045,5,100),new THREE.MeshBasicMaterial({color:0xd4e2b1,transparent:true,opacity:.38}));ring.rotation.x=Math.PI/2;ring.position.y=.01;scene.add(ring);
 const loader=new GLTFLoader();let tankTemplate=null,tanks=[],round=1,ws=null,roundTimer=null,projectiles=[],smokeClouds=[],effects=[];
-const spots=[[-4.2,-5.5],[4.2,-5.5],[0,0],[-4.2,5.5],[4.2,5.5]];
+const spots=[[-5.4,-7.2],[5.4,-7.2],[0,0],[-5.4,7.2],[5.4,7.2]];
 function makeFloorLabel(t){const el=document.createElement('div');el.style.cssText='position:absolute;z-index:2;transform:translate(-50%,-50%);pointer-events:none;text-align:center;padding:3px 6px;border-radius:6px;background:#07110be8;color:white;font:900 11px system-ui;white-space:nowrap;border:1px solid #ffffff44';el.innerHTML=`<span style="color:${t.color}">${t.name}</span> <span class="hptext">100</span>`;arena.appendChild(el);return el}
-function recolorTank(root,color){const tint=new THREE.Color(color);root.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;if(o.material){o.material=o.material.clone();o.material.transparent=false;o.material.opacity=1;
- if(o.name==='tank-hull'||o.name==='turret-shell'||o.name==='gun-mesh'||o.name.includes('wheel')){
-  o.material.color.copy(tint);o.material.metalness=.12;o.material.roughness=.68;
- }}})}
+function recolorTank(root,config){
+ root.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;
+  if(o.material){o.material=o.material.clone();o.material.transparent=false;o.material.opacity=1;
+   const n=(o.name||'').toLowerCase();
+   if(n==='tank-hull'||n.includes('wheel')||n.includes('idler')||n.includes('sprocket'))o.material.color.set(config.color);
+   else if(n==='turret-shell'||n==='gun-mesh'||n==='hatch-mesh')o.material.color.set(config.accent);
+   else o.material.color.set(config.color);
+   o.material.metalness=.16;o.material.roughness=.72;
+  }
+ });
+}
 function makeTank(config,i){
- const root=new THREE.Group();const model=cloneSkeleton(tankTemplate);
- // GLB pivot/origin is not guaranteed to be at its visual centre. Normalize it
- // so the full tank sits above the battlefield and every clone is visible.
- const rawBox=new THREE.Box3().setFromObject(model);const rawSize=rawBox.getSize(new THREE.Vector3());
- const maxDim=Math.max(rawSize.x,rawSize.y,rawSize.z)||1;const fitScale=4.15/maxDim;
- model.scale.setScalar(fitScale);
- const fittedBox=new THREE.Box3().setFromObject(model);const fittedCenter=fittedBox.getCenter(new THREE.Vector3());
- model.position.set(-fittedCenter.x,-fittedBox.min.y,-fittedCenter.z);
- root.add(model);root.position.set(spots[i][0],0,spots[i][1]);root.rotation.y=i%2?Math.PI:0;root.userData.team=config.id;
- recolorTank(model,config.color);scene.add(root);
- const turret=model.getObjectByName('turret');const gun=model.getObjectByName('gun');
- const tank={...config,hp:MAX_HP,alive:true,root,model,turret,gun,label:null,smoke:null,bodyTarget:root.rotation.y,turretTarget:0,kills:0};
- tank.label=makeFloorLabel(tank);return tank
+ const root=new THREE.Group(),model=cloneSkeleton(tankTemplate);
+ const rawBox=new THREE.Box3().setFromObject(model),rawSize=rawBox.getSize(new THREE.Vector3());
+ const fitScale=2.8/(Math.max(rawSize.x,rawSize.y,rawSize.z)||1);model.scale.setScalar(fitScale);
+ const box=new THREE.Box3().setFromObject(model),center=box.getCenter(new THREE.Vector3());
+ model.position.set(-center.x,-box.min.y,-center.z);root.add(model);
+ root.position.set(spots[i][0],0,spots[i][1]);root.rotation.y=i%2?Math.PI:0;root.userData.team=config.id;
+ recolorTank(model,config);scene.add(root);
+ const turret=model.getObjectByName('turret'),gun=model.getObjectByName('gun');
+ const tank={...config,hp:MAX_HP,alive:true,root,model,turret,gun,label:null,smoke:null,
+  bodyTarget:root.rotation.y,kills:0,waypoint:null,moveTimer:Math.random()*2,speed:1.05+Math.random()*.3,
+  attack:null,scanTimer:Math.random()*2};
+ tank.label=makeFloorLabel(tank);tank.waypoint=new THREE.Vector3((Math.random()-.5)*12,0,(Math.random()-.5)*17);
+ return tank;
 }
 function renderTeams(){$('teams').innerHTML=tanks.map(t=>`<div class="team ${t.alive?'':'dead'}"><div class="name" style="color:${t.color}">${t.emoji} ${t.name}</div><div class="hpbar"><div class="hpfill" style="width:${t.hp}%"></div></div><div class="hp">${t.hp} HP</div></div>`).join('');}
 function log(message){$('feed').textContent=message}function alive(){return tanks.filter(t=>t.alive)}
@@ -83,7 +90,10 @@ function muzzlePoint(t){const v=new THREE.Vector3(0,0,3.5);t.gun.localToWorld(v)
 function targetAngle(from,to){return Math.atan2(to.x-from.x,to.z-from.z)}
 function createProjectile(source,target,damage=SHOT_DAMAGE,attacker='izleyici'){const start=muzzlePoint(source),end=target.root.position.clone();end.y=1.45;const dir=end.clone().sub(start).normalize();const mesh=new THREE.Group();const body=new THREE.Mesh(new THREE.CylinderGeometry(.045,.07,.48,8),new THREE.MeshStandardMaterial({color:0xffd45a,emissive:0xff6b00,emissiveIntensity:1.4,metalness:.5,roughness:.3}));body.rotation.x=Math.PI/2;mesh.add(body);const tip=new THREE.Mesh(new THREE.ConeGeometry(.075,.18,8),new THREE.MeshBasicMaterial({color:0xfff1b0}));tip.rotation.x=-Math.PI/2;tip.position.z=-.29;mesh.add(tip);mesh.position.copy(start);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),dir);scene.add(mesh);const trail=new THREE.Mesh(new THREE.SphereGeometry(.12,7,6),new THREE.MeshBasicMaterial({color:0xff9b32,transparent:true,opacity:.6}));trail.position.copy(start);scene.add(trail);projectiles.push({mesh,trail,start,end,target,source,damage,attacker,progress:0,duration:.42});sound('launch')}
 function impact(target,source){sound('hit');const flash=new THREE.PointLight(0xff8a32,4,4);flash.position.copy(target.root.position).add(new THREE.Vector3(0,1.1,0));scene.add(flash);effects.push({object:flash,life:.22});const puff=new THREE.Group();puff.position.copy(target.root.position).add(new THREE.Vector3(0,1.25,0));for(let i=0;i<12;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(.12+Math.random()*.15,6,5),new THREE.MeshBasicMaterial({color:i%2?0x171a18:0x62584c,transparent:true,opacity:.85}));p.position.set((Math.random()-.5)*.6,(Math.random()-.5)*.4,(Math.random()-.5)*.6);p.userData.v=new THREE.Vector3((Math.random()-.5)*1.5,Math.random()*1.7,(Math.random()-.5)*1.5);puff.add(p)}scene.add(puff);effects.push({object:puff,life:.7,smoke:true});}
-function animateAttack(source,target,damage,attacker){if(!source.alive||!target.alive)return;const aim=targetAngle(source.root.position,target.root.position);source.bodyTarget=aim;source.turretTarget=0;source._attack={target,damage,attacker,phase:'turn',timer:0};}
+function animateAttack(source,target,damage,attacker){
+ if(!source.alive||!target.alive||source.attack)return;
+ source.attack={target,damage,attacker,phase:'turn',timer:0};
+}
 function dealDamage(source,target,damage,attacker){if(!target.alive)return;target.hp=Math.max(0,target.hp-damage);impact(target,source);if(target.hp===0){target.alive=false;makeSmoke(target);target.root.traverse(o=>{if(o.isMesh)o.material&& (o.material.transparent=true,o.material.opacity=.48)});source.kills++;}renderTeams();log(`💥 ${attacker}: ${source.name} → ${target.name} tankına isabet! -${damage} HP`);checkWinner()}
 function launchAttack(source,target,damage,attacker){animateAttack(source,target,damage,attacker)}
 function pickTargets(source,count){let pool=alive().filter(t=>t.id!==source.id);const chosen=[];while(pool.length&&chosen.length<count){const idx=Math.floor(Math.random()*pool.length);chosen.push(pool.splice(idx,1)[0]);}return chosen}
@@ -92,7 +102,22 @@ function handleGift(data){const gift=String(data.giftName||'').toLocaleLowerCase
 function checkWinner(){const survivors=alive();if(survivors.length===1){const champ=survivors[0];$('winnerTitle').textContent=`🏆 ${champ.name} KAZANDI!`;$('winnerText').textContent=`${champ.emoji} ${champ.name} son tank olarak ayakta kaldı.`;$('winner').classList.add('show');log(`🏆 TUR ${round}: ${champ.name} kazandı! Yeni tur 8 saniye içinde başlayacak.`);clearTimeout(roundTimer);roundTimer=setTimeout(resetRound,8000)}else if(!survivors.length){$('winnerTitle').textContent='BERABERE!';$('winnerText').textContent='Bütün tanklar elendi.';$('winner').classList.add('show');clearTimeout(roundTimer);roundTimer=setTimeout(resetRound,8000)}}
 function resetRound(){clearTimeout(roundTimer);round++;$('roundLabel').textContent=`TUR ${round}`;$('winner').classList.remove('show');freshTanks();log('Yeni tur başladı. Beş takım da 100 HP ile hazır!')}
 function freshTanks(){for(const t of tanks){scene.remove(t.root);t.label?.remove()}tanks=TEAM_CONFIG.map((t,i)=>makeTank(t,i));projectiles.forEach(p=>{scene.remove(p.mesh);scene.remove(p.trail)});projectiles=[];smokeClouds=[];effects.forEach(e=>scene.remove(e.object));effects=[];renderTeams()}
-function update(dt){for(const t of tanks){if(!t.alive)continue;const diff=Math.atan2(Math.sin(t.bodyTarget-t.root.rotation.y),Math.cos(t.bodyTarget-t.root.rotation.y));t.root.rotation.y+=diff*Math.min(1,dt*5);if(t._attack){t._attack.timer+=dt;if(t._attack.phase==='turn'&&Math.abs(diff)<.08){t._attack.phase='fire';createProjectile(t,t._attack.target,t._attack.damage,t._attack.attacker);t._attack.phase='flight';} }}for(let i=projectiles.length-1;i>=0;i--){const p=projectiles[i];p.progress+=dt/p.duration;const k=Math.min(1,p.progress);const pos=p.start.clone().lerp(p.end,k);pos.y+=Math.sin(k*Math.PI)*1.05;p.mesh.position.copy(pos);p.trail.position.copy(pos.clone().add(new THREE.Vector3(0,.03,0)));if(k>=1){impact(p.target,p.source);p.target.hp=Math.max(0,p.target.hp-p.damage);makeSmoke(p.target);if(p.target.hp===0&&p.target.alive){p.target.alive=false;p.source.kills++}renderTeams();log(`💥 ${p.attacker||'Hediye'}: ${p.source.name}, ${p.target.name} tankını vurdu! -${p.damage} HP`);if(p.target.hp===0)p.target.root.traverse(o=>{if(o.isMesh&&o.material){o.material.transparent=true;o.material.opacity=.5}});scene.remove(p.mesh);scene.remove(p.trail);projectiles.splice(i,1);p.source._attack=null;checkWinner()}}for(let i=effects.length-1;i>=0;i--){const e=effects[i];e.life-=dt;if(e.smoke){e.object.children.forEach(c=>{c.position.addScaledVector(c.userData.v,dt);c.scale.multiplyScalar(1+dt*.5);c.material.opacity=Math.max(0,c.material.opacity-dt*.9)})}else e.object.intensity=Math.max(0,e.object.intensity-dt*18);if(e.life<=0){scene.remove(e.object);effects.splice(i,1)}}for(const s of smokeClouds){s.group.children.forEach(c=>{c.position.y+=dt*.32;c.position.x+=c.userData.drift*dt;c.material.opacity=Math.min(.82,c.material.opacity+dt*.08)})}}
+function update(dt){
+ const living=alive();
+ for(const t of living){
+  t.moveTimer-=dt;t.scanTimer-=dt;
+  if(t.moveTimer<=0||!t.waypoint){t.waypoint=new THREE.Vector3((Math.random()-.5)*13,0,(Math.random()-.5)*18);t.moveTimer=3.5+Math.random()*4;}
+  let desired=t.waypoint.clone().sub(t.root.position);desired.y=0;
+  for(const other of living){if(other===t)continue;const away=t.root.position.clone().sub(other.root.position);away.y=0;const d=away.length();if(d<3.0&&d>.001)desired.add(away.normalize().multiplyScalar((3.0-d)*3.5));}
+  if(desired.length()>.25&&!t.attack){const moveAngle=Math.atan2(desired.x,desired.z);const diff=Math.atan2(Math.sin(moveAngle-t.root.rotation.y),Math.cos(moveAngle-t.root.rotation.y));t.root.rotation.y+=diff*Math.min(1,dt*3.4);const step=Math.min(t.speed*dt,desired.length());t.root.position.x+=Math.sin(t.root.rotation.y)*step;t.root.position.z+=Math.cos(t.root.rotation.y)*step;}
+  t.root.position.x=THREE.MathUtils.clamp(t.root.position.x,-8.2,8.2);t.root.position.z=THREE.MathUtils.clamp(t.root.position.z,-11.8,11.8);
+  if(t.scanTimer<=0&&!t.attack){const foes=living.filter(o=>o!==t).sort((a,b)=>t.root.position.distanceTo(a.root.position)-t.root.position.distanceTo(b.root.position));const foe=foes[0];if(foe&&t.root.position.distanceTo(foe.root.position)<12&&t.turret){const angle=targetAngle(t.root.position,foe.root.position);const local=angle-t.root.rotation.y;const d=Math.atan2(Math.sin(local-t.turret.rotation.y),Math.cos(local-t.turret.rotation.y));t.turret.rotation.y+=d*Math.min(1,dt*2.8);}t.scanTimer=1.4+Math.random()*2.2;}
+  if(t.attack){const a=t.attack,target=a.target;if(!target.alive){t.attack=null;continue;}const desiredAngle=targetAngle(t.root.position,target.root.position);const diff=Math.atan2(Math.sin(desiredAngle-t.root.rotation.y),Math.cos(desiredAngle-t.root.rotation.y));t.root.rotation.y+=diff*Math.min(1,dt*7);if(t.turret){const local=desiredAngle-t.root.rotation.y;const td=Math.atan2(Math.sin(local-t.turret.rotation.y),Math.cos(local-t.turret.rotation.y));t.turret.rotation.y+=td*Math.min(1,dt*9);}const hullReady=Math.abs(diff)<.1;const local=desiredAngle-t.root.rotation.y;const turretReady=!t.turret||Math.abs(Math.atan2(Math.sin(local-t.turret.rotation.y),Math.cos(local-t.turret.rotation.y)))<.12;if(a.phase==='turn'&&hullReady&&turretReady){a.phase='flight';createProjectile(t,target,a.damage,a.attacker);}}
+ }
+ for(let i=projectiles.length-1;i>=0;i--){const p=projectiles[i];p.progress+=dt/p.duration;const k=Math.min(1,p.progress);const pos=p.start.clone().lerp(p.end,k);pos.y+=Math.sin(k*Math.PI)*.8;p.mesh.position.copy(pos);p.trail.position.copy(pos);if(k>=1){impact(p.target,p.source);p.target.hp=Math.max(0,p.target.hp-p.damage);makeSmoke(p.target);if(p.target.hp===0&&p.target.alive){p.target.alive=false;p.source.kills++;p.target.root.traverse(o=>{if(o.isMesh&&o.material){o.material.transparent=true;o.material.opacity=.48;}});}renderTeams();log(`💥 ${p.attacker||'Hediye'}: ${p.source.name}, ${p.target.name} tankını vurdu! -${p.damage} HP`);scene.remove(p.mesh);scene.remove(p.trail);projectiles.splice(i,1);p.source.attack=null;checkWinner();}}
+ for(let i=effects.length-1;i>=0;i--){const e=effects[i];e.life-=dt;if(e.smoke){e.object.children.forEach(c=>{c.position.addScaledVector(c.userData.v,dt);c.scale.multiplyScalar(1+dt*.5);c.material.opacity=Math.max(0,c.material.opacity-dt*.9);});}else e.object.intensity=Math.max(0,e.object.intensity-dt*18);if(e.life<=0){scene.remove(e.object);effects.splice(i,1);}}
+ for(const sm of smokeClouds){sm.group.children.forEach(c=>{c.position.y+=dt*.32;c.position.x+=c.userData.drift*dt;c.material.opacity=Math.min(.82,c.material.opacity+dt*.08);});}
+}
 let last=performance.now();function loop(now){requestAnimationFrame(loop);const dt=Math.min(.04,(now-last)/1000);last=now;update(dt);renderer.render(scene,camera);updateLabels()}requestAnimationFrame(loop);
 function resize(){const w=arena.clientWidth,h=arena.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(arena);resize();
 loader.load('./medium-tank-65da6b.glb',gltf=>{tankTemplate=gltf.scene; tankTemplate.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});$('loadStatus').textContent='3D tank modeli yüklendi';freshTanks();setTimeout(()=>$('loadStatus').style.display='none',2200)},undefined,error=>{$('loadStatus').textContent='Tank modeli yüklenemedi: '+error.message;console.error(error)});
