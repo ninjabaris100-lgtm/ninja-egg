@@ -52,7 +52,7 @@ const sun=new THREE.DirectionalLight(0xfff3d5,3.0);sun.position.set(-8,18,9);sun
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(22,32),new THREE.MeshStandardMaterial({color:0x668b4d,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
 const grassGeo=new THREE.BufferGeometry(),grassPts=[];for(let i=0;i<380;i++){let x=(Math.random()-.5)*20,z=(Math.random()-.5)*29;grassPts.push(x,.005,z)}grassGeo.setAttribute('position',new THREE.Float32BufferAttribute(grassPts,3));scene.add(new THREE.Points(grassGeo,new THREE.PointsMaterial({color:0x8da86a,size:.075})));
 const ring=new THREE.Mesh(new THREE.TorusGeometry(8.1,.045,5,100),new THREE.MeshBasicMaterial({color:0xd4e2b1,transparent:true,opacity:.38}));ring.rotation.x=Math.PI/2;ring.position.y=.01;scene.add(ring);
-const loader=new GLTFLoader();let tankTemplate=null,tanks=[],round=1,ws=null,roundTimer=null,projectiles=[],smokeClouds=[],effects=[];
+const loader=new GLTFLoader();let tankTemplate=null,tanks=[],round=1,ws=null,roundTimer=null,projectiles=[],effects=[];
 const FIELD_HALF_X=11,FIELD_HALF_Z=16,BOUND_X=8.9,BOUND_Z=13.4,MIN_TANK_GAP=4.0;
 const spots=[[-6.5,-9.5],[6.5,-9.5],[0,0],[-6.5,9.5],[6.5,9.5]];
 function makeFloorLabel(t){
@@ -125,7 +125,7 @@ function makeTank(config,i){
  recolorTank(model,config);scene.add(root);
 
  const labelAnchor=new THREE.Object3D();
- labelAnchor.position.set(0,box.getSize(new THREE.Vector3()).y+.38,0);
+ labelAnchor.position.set(0,box.getSize(new THREE.Vector3()).y+1.35,0);
  root.add(labelAnchor);
 
  const tank={...config,hp:MAX_HP,alive:true,root,model,turret:rig.turret,gun:rig.gun,
@@ -152,24 +152,60 @@ function updateLabels(){
   t.label.style.display=(!t.alive||p.z<-1||p.z>1||x<0||x>arena.clientWidth||y<0||y>arena.clientHeight)?'none':'block';
  }
 }
-function makeSmoke(t){if(t.smoke)return;const group=new THREE.Group();group.position.set(0,2.2,0);t.root.add(group);for(let i=0;i<10;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.18+Math.random()*.18,7,6),new THREE.MeshStandardMaterial({color:0x171a18,transparent:true,opacity:.78,roughness:1}));m.position.set((Math.random()-.5)*.55,Math.random()*.7,(Math.random()-.5)*.55);group.add(m);m.userData.drift=(Math.random()-.5)*.25;}t.smoke=group;smokeClouds.push({group,life:999,permanent:true})}
+let smokeTexture=null;
+function getSmokeTexture(){
+ if(smokeTexture)return smokeTexture;
+ const canvas=document.createElement('canvas');canvas.width=128;canvas.height=128;
+ const ctx=canvas.getContext('2d');
+ const g=ctx.createRadialGradient(64,64,5,64,64,62);
+ g.addColorStop(0,'rgba(24,27,25,0.92)');
+ g.addColorStop(.34,'rgba(37,40,38,0.72)');
+ g.addColorStop(.68,'rgba(54,57,54,0.28)');
+ g.addColorStop(1,'rgba(70,72,68,0)');
+ ctx.fillStyle=g;ctx.fillRect(0,0,128,128);
+ // Soft overlapping wisps break up the perfect circular gradient.
+ for(let i=0;i<18;i++){
+  const x=28+Math.random()*72,y=25+Math.random()*78,r=8+Math.random()*22;
+  const a=.035+Math.random()*.09;
+  const w=ctx.createRadialGradient(x,y,1,x,y,r);
+  w.addColorStop(0,`rgba(20,23,22,${a})`);w.addColorStop(1,'rgba(20,23,22,0)');
+  ctx.fillStyle=w;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+ }
+ smokeTexture=new THREE.CanvasTexture(canvas);smokeTexture.colorSpace=THREE.SRGBColorSpace;
+ return smokeTexture;
+}
+function createHitSmoke(target){
+ const center=target.root.position.clone();center.y+=1.05;
+ const group=new THREE.Group();group.position.copy(center);scene.add(group);
+ const sprites=[];const tex=getSmokeTexture();
+ for(let i=0;i<7;i++){
+  const mat=new THREE.SpriteMaterial({map:tex,color:i%3===0?0x777b76:0x343936,transparent:true,opacity:.78,depthWrite:false});
+  const sprite=new THREE.Sprite(mat);
+  const size=.85+Math.random()*.65;
+  sprite.scale.set(size,size,1);
+  sprite.position.set((Math.random()-.5)*.65,Math.random()*.35,(Math.random()-.5)*.65);
+  sprite.userData={vx:(Math.random()-.5)*.48,vy:.55+Math.random()*.55,vz:(Math.random()-.5)*.48,base:size,delay:Math.random()*.08};
+  group.add(sprite);sprites.push(sprite);
+ }
+ effects.push({object:group,life:1.0,maxLife:1.0,smokeSprites:sprites});
+}
 function sound(kind='hit'){try{const ac=new (window.AudioContext||window.webkitAudioContext)();const now=ac.currentTime;const osc=ac.createOscillator(),gain=ac.createGain();osc.connect(gain);gain.connect(ac.destination);if(kind==='launch'){osc.type='sawtooth';osc.frequency.setValueAtTime(150,now);osc.frequency.exponentialRampToValueAtTime(48,now+.22);gain.gain.setValueAtTime(.13,now);gain.gain.exponentialRampToValueAtTime(.001,now+.24);osc.start(now);osc.stop(now+.25);}else{osc.type='triangle';osc.frequency.setValueAtTime(95,now);osc.frequency.exponentialRampToValueAtTime(28,now+.32);gain.gain.setValueAtTime(.22,now);gain.gain.exponentialRampToValueAtTime(.001,now+.34);osc.start(now);osc.stop(now+.35);}setTimeout(()=>ac.close(),700)}catch(e){}}
 function muzzlePoint(t){t.root.updateMatrixWorld(true);const v=new THREE.Vector3(0,.42,6.92);t.gun.localToWorld(v);return v}
 function targetAngle(from,to){return Math.atan2(to.x-from.x,to.z-from.z)}
 function createProjectile(source,target,damage=SHOT_DAMAGE,attacker='izleyici'){const start=muzzlePoint(source),end=target.root.position.clone();end.y=1.45;const dir=end.clone().sub(start).normalize();const mesh=new THREE.Group();const body=new THREE.Mesh(new THREE.CylinderGeometry(.045,.07,.48,8),new THREE.MeshStandardMaterial({color:0xffd45a,emissive:0xff6b00,emissiveIntensity:1.4,metalness:.5,roughness:.3}));body.rotation.x=Math.PI/2;mesh.add(body);const tip=new THREE.Mesh(new THREE.ConeGeometry(.075,.18,8),new THREE.MeshBasicMaterial({color:0xfff1b0}));tip.rotation.x=-Math.PI/2;tip.position.z=-.29;mesh.add(tip);mesh.position.copy(start);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),dir);scene.add(mesh);const trail=new THREE.Mesh(new THREE.SphereGeometry(.12,7,6),new THREE.MeshBasicMaterial({color:0xff9b32,transparent:true,opacity:.6}));trail.position.copy(start);scene.add(trail);projectiles.push({mesh,trail,start,end,target,source,damage,attacker,progress:0,duration:.42});sound('launch')}
-function impact(target,source){sound('hit');const flash=new THREE.PointLight(0xff8a32,4,4);flash.position.copy(target.root.position).add(new THREE.Vector3(0,1.1,0));scene.add(flash);effects.push({object:flash,life:.22});const puff=new THREE.Group();puff.position.copy(target.root.position).add(new THREE.Vector3(0,1.25,0));for(let i=0;i<12;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(.12+Math.random()*.15,6,5),new THREE.MeshBasicMaterial({color:i%2?0x171a18:0x62584c,transparent:true,opacity:.85}));p.position.set((Math.random()-.5)*.6,(Math.random()-.5)*.4,(Math.random()-.5)*.6);p.userData.v=new THREE.Vector3((Math.random()-.5)*1.5,Math.random()*1.7,(Math.random()-.5)*1.5);puff.add(p)}scene.add(puff);effects.push({object:puff,life:.7,smoke:true});}
+function impact(target,source){sound('hit');const flash=new THREE.PointLight(0xff8a32,4,4);flash.position.copy(target.root.position).add(new THREE.Vector3(0,1.1,0));scene.add(flash);effects.push({object:flash,life:.22});createHitSmoke(target)}
 function animateAttack(source,target,damage,attacker){
  if(!source.alive||!target.alive||source.attack)return;
  source.attack={target,damage,attacker,phase:'turn',timer:0};
 }
-function dealDamage(source,target,damage,attacker){if(!target.alive)return;target.hp=Math.max(0,target.hp-damage);impact(target,source);if(target.hp===0){target.alive=false;makeSmoke(target);target.root.traverse(o=>{if(o.isMesh)o.material&& (o.material.transparent=true,o.material.opacity=.48)});source.kills++;}renderTeams();log(`💥 ${attacker}: ${source.name} → ${target.name} tankına isabet! -${damage} HP`);checkWinner()}
+function dealDamage(source,target,damage,attacker){if(!target.alive)return;target.hp=Math.max(0,target.hp-damage);impact(target,source);if(target.hp===0){target.alive=false;target.root.traverse(o=>{if(o.isMesh)o.material&& (o.material.transparent=true,o.material.opacity=.48)});source.kills++;}renderTeams();log(`💥 ${attacker}: ${source.name} → ${target.name} tankına isabet! -${damage} HP`);checkWinner()}
 function launchAttack(source,target,damage,attacker){animateAttack(source,target,damage,attacker)}
 function pickTargets(source,count){let pool=alive().filter(t=>t.id!==source.id);const chosen=[];while(pool.length&&chosen.length<count){const idx=Math.floor(Math.random()*pool.length);chosen.push(pool.splice(idx,1)[0]);}return chosen}
 function queueGiftShots(source,count,attacker){if(!source?.alive)return;const targets=pickTargets(source,Math.max(1,count));if(!targets.length){log('Atış için rakip tank kalmadı.');return;}targets.forEach((target,i)=>setTimeout(()=>{if(source.alive&&target.alive)launchAttack(source,target,SHOT_DAMAGE,attacker)},i*850));log(`🎁 ${attacker}: ${source.name} ${targets.length} ayrı hedefe atış hazırlıyor!`)}
 function handleGift(data){const gift=String(data.giftName||'').toLocaleLowerCase('tr-TR'),repeat=Math.max(1,Math.min(30,Number(data.repeatCount||1))),who=data.nickname||data.username||'İzleyici';if(gift.includes('bombard')||gift.includes('bomb')||gift.includes('bomba')){const source=alive()[Math.floor(Math.random()*alive().length)];if(source){const targets=pickTargets(source,alive().length-1);targets.forEach((target,i)=>setTimeout(()=>{if(source.alive&&target.alive){launchAttack(source,target,BOMB_DAMAGE,who)}},i*500));log(`💣 ${who} bombardıman başlattı!`)}return;}const team=TEAM_CONFIG.find(t=>t.aliases.some(a=>gift.includes(a)));if(!team){log(`🎁 ${who}: ${data.giftName||'Hediye'} geldi; takım eşleştirmesi yapılmamış.`);return;}const source=tanks.find(t=>t.id===team.id);if(!source?.alive){log(`⚠️ ${who}, ${team.name} hediyesi gönderdi ama takım elenmiş.`);return;}queueGiftShots(source,repeat,who)}
 function checkWinner(){const survivors=alive();if(survivors.length===1){const champ=survivors[0];$('winnerTitle').textContent=`🏆 ${champ.name} KAZANDI!`;$('winnerText').textContent=`${champ.emoji} ${champ.name} son tank olarak ayakta kaldı.`;$('winner').classList.add('show');log(`🏆 TUR ${round}: ${champ.name} kazandı! Yeni tur 8 saniye içinde başlayacak.`);clearTimeout(roundTimer);roundTimer=setTimeout(resetRound,8000)}else if(!survivors.length){$('winnerTitle').textContent='BERABERE!';$('winnerText').textContent='Bütün tanklar elendi.';$('winner').classList.add('show');clearTimeout(roundTimer);roundTimer=setTimeout(resetRound,8000)}}
 function resetRound(){clearTimeout(roundTimer);round++;$('roundLabel').textContent=`TUR ${round}`;$('winner').classList.remove('show');freshTanks();log('Yeni tur başladı. Beş takım da 100 HP ile hazır!')}
-function freshTanks(){for(const t of tanks){scene.remove(t.root);t.label?.remove()}tanks=TEAM_CONFIG.map((t,i)=>makeTank(t,i));projectiles.forEach(p=>{scene.remove(p.mesh);scene.remove(p.trail)});projectiles=[];smokeClouds=[];effects.forEach(e=>scene.remove(e.object));effects=[];renderTeams()}
+function freshTanks(){for(const t of tanks){scene.remove(t.root);t.label?.remove()}tanks=TEAM_CONFIG.map((t,i)=>makeTank(t,i));projectiles.forEach(p=>{scene.remove(p.mesh);scene.remove(p.trail)});projectiles=[];effects.forEach(e=>scene.remove(e.object));effects=[];renderTeams()}
 function update(dt){
  const living=alive();
 
@@ -259,7 +295,7 @@ function update(dt){
   const pos=p.start.clone().lerp(p.end,k);pos.y+=Math.sin(k*Math.PI)*.8;
   p.mesh.position.copy(pos);p.trail.position.copy(pos);
   if(k>=1){
-   impact(p.target,p.source);p.target.hp=Math.max(0,p.target.hp-p.damage);makeSmoke(p.target);
+   impact(p.target,p.source);p.target.hp=Math.max(0,p.target.hp-p.damage);
    if(p.target.hp===0&&p.target.alive){
     p.target.alive=false;p.source.kills++;
     p.target.root.traverse(o=>{if(o.isMesh&&o.material){o.material.transparent=true;o.material.opacity=.48;}});
@@ -270,11 +306,21 @@ function update(dt){
  }
  for(let i=effects.length-1;i>=0;i--){
   const e=effects[i];e.life-=dt;
-  if(e.smoke)e.object.children.forEach(c=>{c.position.addScaledVector(c.userData.v,dt);c.scale.multiplyScalar(1+dt*.5);c.material.opacity=Math.max(0,c.material.opacity-dt*.9);});
-  else e.object.intensity=Math.max(0,e.object.intensity-dt*18);
-  if(e.life<=0){scene.remove(e.object);effects.splice(i,1);}
+  if(e.smokeSprites){
+   const age=1-Math.max(0,e.life)/e.maxLife;
+   e.smokeSprites.forEach(sprite=>{
+    const d=sprite.userData;d.delay=Math.max(0,d.delay-dt);
+    if(d.delay===0){sprite.position.x+=d.vx*dt;sprite.position.y+=d.vy*dt;sprite.position.z+=d.vz*dt;}
+    const grow=1+age*1.35;sprite.scale.set(d.base*grow,d.base*grow,1);
+    sprite.material.opacity=Math.max(0,.78*(1-age));
+   });
+  }else e.object.intensity=Math.max(0,e.object.intensity-dt*18);
+  if(e.life<=0){
+   scene.remove(e.object);
+   if(e.smokeSprites)e.smokeSprites.forEach(sprite=>sprite.material.dispose());
+   effects.splice(i,1);
+  }
  }
- for(const sm of smokeClouds)sm.group.children.forEach(c=>{c.position.y+=dt*.32;c.position.x+=c.userData.drift*dt;c.material.opacity=Math.min(.82,c.material.opacity+dt*.08);});
 }
 let last=performance.now();function loop(now){requestAnimationFrame(loop);const dt=Math.min(.04,(now-last)/1000);last=now;update(dt);renderer.render(scene,camera);updateLabels()}requestAnimationFrame(loop);
 function resize(){const w=arena.clientWidth,h=arena.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(arena);resize();
