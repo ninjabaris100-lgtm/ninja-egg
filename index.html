@@ -151,54 +151,58 @@ function makeFloorLabel(t){
  arena.appendChild(el);return el;
 }
 function recolorTank(root,config){
- root.traverse(o=>{
-  if(!o.isMesh)return;
-  o.castShadow=true;o.receiveShadow=true;
-  const name=(o.name||'').toLowerCase();
-  let paint=config.color;
-  if(name.startsWith('hull'))paint=config.color;
-  else if(name.startsWith('turret'))paint=config.accent;
-  else if(name.startsWith('gun'))paint=config.accent;
-  const materials=Array.isArray(o.material)?o.material:[o.material];
-  o.material=materials.map(source=>{
-   const mat=source.clone();
-   // Remove baked texture/vertex tint from the replacement GLB.
-   mat.map=null;mat.vertexColors=false;
-   mat.color.set(paint);
-   mat.transparent=false;mat.opacity=1;mat.depthWrite=true;
-   mat.side=THREE.DoubleSide;
-   mat.roughness=.72;mat.metalness=.12;
-   if(mat.emissive){mat.emissive.set(paint);mat.emissiveIntensity=.035;}
-   mat.needsUpdate=true;
-   return mat;
+  root.traverse(o=>{
+    if(!o.isMesh)return;
+    o.castShadow=true;
+    o.receiveShadow=true;
+    const meshName=(o.name||'').toLowerCase();
+    const defaultPaint=meshName.startsWith('turret')||meshName.startsWith('gun')
+      ? config.accent : config.color;
+    const materials=Array.isArray(o.material)?o.material:[o.material];
+    const recolored=materials.map(source=>{
+      const mat=source.clone();
+      const materialName=(mat.name||'').toLowerCase();
+      // Preserve the GLB's original PBR maps and detail materials.
+      // Only tint the painted armor; tracks, steel, tyres, canvas,
+      // lamps and decals retain their original appearance.
+      if(materialName.includes('paint')){
+        mat.color.set(defaultPaint);
+      }
+      mat.needsUpdate=true;
+      return mat;
+    });
+    o.material=Array.isArray(o.material)?recolored:recolored[0];
   });
-  if(o.material.length===1)o.material=o.material[0];
- });
 }
 function assembleTankRig(model){
- const turretPivot=new THREE.Group();
- turretPivot.name='turret';
- const pivotPos=new THREE.Vector3(0,1.65,-.4);
- turretPivot.position.copy(pivotPos);
- const turretParts=[],gunParts=[];
- model.updateMatrixWorld(true);
- model.traverse(o=>{
-  if(!o.isMesh)return;
-  const n=(o.name||'').toLowerCase();
-  if(n.startsWith('turret'))turretParts.push(o);
-  else if(n.startsWith('gun'))gunParts.push(o);
- });
- for(const part of [...turretParts,...gunParts]){
-  const oldParent=part.parent;
-  const world=part.position.clone();
-  if(oldParent)oldParent.remove(part);
-  part.position.copy(world.sub(pivotPos));
-  turretPivot.add(part);
- }
- model.add(turretPivot);
- // The gun meshes are part of the rotating turret assembly.
- // Local +Z is the barrel direction in this GLB.
- return {turret:turretPivot,gun:turretPivot};
+  model.updateMatrixWorld(true);
+  const parts={turret:null,gun:null};
+  model.traverse(o=>{
+    if(!o.isMesh)return;
+    const n=(o.name||'').toLowerCase();
+    if(n.startsWith('turret'))parts.turret=o;
+    else if(n.startsWith('gun'))parts.gun=o;
+  });
+  if(!parts.turret||!parts.gun){
+    throw new Error('Tank modelinde taret veya namlu parçası bulunamadı.');
+  }
+
+  // The GLB already contains a Hull -> Turret -> Gun hierarchy.
+  // Use the turret's WORLD position as the pivot and Object3D.attach()
+  // so reparenting preserves each part's complete world transform.
+  const pivotPosition=new THREE.Vector3();
+  parts.turret.getWorldPosition(pivotPosition);
+  const turretPivot=new THREE.Group();
+  turretPivot.name='turretPivot';
+  turretPivot.position.copy(pivotPosition);
+  model.add(turretPivot);
+  model.updateMatrixWorld(true);
+
+  turretPivot.attach(parts.turret);
+  turretPivot.attach(parts.gun);
+  model.updateMatrixWorld(true);
+
+  return {turret:turretPivot,gun:turretPivot};
 }
 function makeTank(config,i){
  const root=new THREE.Group(),model=cloneSkeleton(tankTemplate);
