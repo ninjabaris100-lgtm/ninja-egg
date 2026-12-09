@@ -55,7 +55,7 @@ body.fullscreen-active{height:100dvh;min-height:100dvh;width:100%;padding:0!impo
 <div class="arena-wrap"><div id="arena" class="arena"></div><video id="championVideo" class="winner-video" playsinline preload="auto"></video><div class="arena-title">SON TANK AYAKTA KALIR!</div><div class="round" id="roundLabel">TUR 1</div><div id="loadStatus">3D tanklar yükleniyor…</div><div class="winner" id="winner"><div class="winner-card"><h2 id="winnerTitle">🏆 KAZANAN</h2><p id="winnerText">Son tank ayakta kaldı!</p><button id="nextRound">YENİ TURU BAŞLAT</button></div></div></div>
 <section class="teams" id="teams"></section>
 <div class="bottom"><section class="feed"><div class="feed-title">CANLI SAVAŞ AKIŞI</div><div class="feed-line" id="feed">Tanklar hazırlanıyor. Takım hediyesi geldiğinde atış başlayacak.</div></section><section class="controls"><button id="musicBtn" class="music-btn" type="button" aria-label="Müziği başlat" title="Müziği başlat">♫ MÜZİK</button><button id="demo">DEMO ATIŞ</button><button id="demoBombardment" type="button">DEMO BOMBARDIMAN</button><button class="secondary" id="reset">SIFIRLA</button></section></div>
-<div class="hint">Hediye sırası: Rose → BJK, TikTok → GS, GG → FB, Finger Heart → TS, Aferin → AMED. Her hediye adedi ayrı atış yapar. Bombardıman gönderenin son desteklediği takımı kullanır.</div>
+<div class="hint">Hediye sırası: Rose → BJK, TikTok → GS, GG → FB, Finger Heart → TS, Aferin → AMED. Her hediye adedi ayrı atış yapar. Bombardıman, en son hediye alan takım adına yapılır.</div>
 </main>
 <script type="module">
 import * as THREE from 'three';
@@ -70,13 +70,13 @@ const TEAM_CONFIG=[
  {id:'AMD',name:'AMED',emoji:'🎧',color:'#086b3d',accent:'#e63c49',labelColor:'#ff6872',aliases:['aferin','thumbs up','thumbsup','thumb up','like','well done','bravo','good job','nice','beğen','begen','music','sound','amd']}
 ];
 const TEAM_VIDEO_CONFIG={
- BJK:{milestones:[{count:15,file:'besiktas_15.mp4'},{count:30,file:'besiktas_30.mp4'},{count:75,file:'besiktas_75.mp4'}],bombardment:'besiktas_bombardiman.mp4',champion:'sampiyon_besiktas.mp4'},
+ BJK:{milestones:[{count:15,file:'besiktas_15.mp4'},{count:30,file:'besiktas_30.mp4'},{count:50,file:'besiktas_50.mp4'},{count:75,file:'besiktas_75.mp4'},{count:100,file:'besiktas_100.mp4'}],bombardment:'besiktas_bombardiman.mp4',champion:'sampiyon_besiktas.mp4'},
  GS:{milestones:[{count:15,file:'galatasaray_15.mp4'},{count:30,file:'galatasaray_30.mp4'},{count:75,file:'galatasaray_75.mp4'}],bombardment:'galatasaray_bombardiman.mp4',champion:'sampiyon_galatasaray.mp4'},
  FB:{milestones:[{count:15,file:'fenerbahce_15.mp4'},{count:30,file:'fenerbahce_30.mp4'},{count:75,file:'fenerbahce_75.mp4'}],bombardment:'fenerbahce_bombardiman.mp4',champion:'sampiyon_fenerbahce.mp4'},
  TS:{milestones:[{count:15,file:'trabzonspor_15.mp4'},{count:30,file:'trabzonspor_30.mp4'},{count:75,file:'trabzonspor_75.mp4'}],bombardment:'trabzonspor_bombardiman.mp4',champion:'sampiyon_trabzonspor.mp4'},
  AMD:{milestones:[{count:15,file:'amedspor_15.mp4'},{count:50,file:'Amedspor_50.mp4'},{count:75,file:'amedspor_75.mp4'}],bombardment:'amedspor_bombardiman.mp4',champion:'sampiyon_amedspor.mp4'}
 };
-let teamGiftTotals={BJK:0,GS:0,FB:0,TS:0,AMD:0},teamMilestonesPlayed=new Set(),teamVideoQueue=[],teamVideoPlaying=false,teamVideoRestoreMusic=false;
+let teamGiftTotals={BJK:0,GS:0,FB:0,TS:0,AMD:0},teamMilestonesPlayed=new Set(),teamVideoQueue=[],teamVideoPlaying=false,teamVideoRestoreMusic=false,lastGiftTeamId=null;
 const MAX_HP=100,SHOT_DAMAGE=1,BOMB_DAMAGE=20;
 const arena=document.getElementById('arena'),$=id=>document.getElementById(id);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x64884a);scene.fog=null;
@@ -331,7 +331,11 @@ function finishGiftShot(){
 function finishBombardment(){
  const state=bombardmentState;
  bombardmentState=null;bombardmentActive=false;
- if(state)log(`💣 ${state.source.name} bombardımanı tamamladı!`);
+ if(state){
+  log(`💣 ${state.source.name} bombardımanı tamamladı!`);
+  // Önce bombardımanı kazanan takımın özel videosu oynar. Şampiyon videosu ardından kuyruğa girer.
+  enqueueTeamVideo(TEAM_VIDEO_CONFIG[state.source.id]?.bombardment);
+ }
  checkWinner();
 }
 function fireNextBombardmentTarget(){
@@ -430,14 +434,10 @@ function handleGift(data){
  const isBombardment=gift.includes('bombard')||gift.includes('bomb')||gift.includes('bomba');
 
  if(isBombardment){
-  const rememberedTeam=key?supporterTeamByUser.get(key):null;
-  if(!rememberedTeam){
-   log(`⚠️ ${who}: Önce bir takıma hediye gönder; Bombardıman o takım adına çalışır.`);
-   return;
-  }
-  const source=tanks.find(t=>t.id===rememberedTeam);
-  if(source?.alive&&!bombardmentActive&&alive().some(t=>t.id!==rememberedTeam))enqueueTeamVideo(TEAM_VIDEO_CONFIG[rememberedTeam]?.bombardment);
-  beginBombardment(data,rememberedTeam,who);
+  // Gönderenin geçmişi önemli değil; en son hediye alan takım bombardımanı başlatır.
+  const sourceId=lastGiftTeamId;
+  if(!sourceId){log(`⚠️ ${who}: Bombardıman için önce bir takımın hediye alması gerekiyor.`);return;}
+  beginBombardment(data,sourceId,who);
   return;
  }
 
@@ -449,6 +449,7 @@ function handleGift(data){
  if(!team){log(`🎁 ${who}: ${data.giftName||'Hediye'} geldi; takım eşleştirmesi yapılmamış.`);return;}
  // The latest team gift from this sender becomes their Bombardman team.
  rememberSupporterTeam(data,team.id);
+ lastGiftTeamId=team.id;
  const source=tanks.find(t=>t.id===team.id);
  if(!source?.alive){log(`⚠️ ${who}, ${team.name} hediyesi gönderdi ama takım elenmiş.`);return;}
  queueTeamMilestones(team,repeat);
@@ -476,7 +477,7 @@ function resetRound(){
 }
 function freshTanks(){
  clearPendingGiftShots();giftShotQueue=[];giftQueueBusy=false;bombardmentActive=false;bombardmentState=null;
- teamGiftTotals={BJK:0,GS:0,FB:0,TS:0,AMD:0};teamMilestonesPlayed.clear();
+ teamGiftTotals={BJK:0,GS:0,FB:0,TS:0,AMD:0};teamMilestonesPlayed.clear();lastGiftTeamId=null;
  for(const t of tanks){scene.remove(t.root);t.label?.remove();}tanks=TEAM_CONFIG.map((t,i)=>makeTank(t,i));
  projectiles.forEach(p=>{scene.remove(p.mesh);scene.remove(p.trail);});projectiles=[];
  effects.forEach(e=>scene.remove(e.object));effects=[];renderTeams();
