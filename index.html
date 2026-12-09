@@ -10,7 +10,7 @@
 body{padding:12px;display:flex;justify-content:center}.app{width:min(100%,620px);display:flex;flex-direction:column;gap:10px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#101c15;border:1px solid var(--line);border-radius:12px;padding:6px 9px;min-height:42px}.brand{font-weight:950;letter-spacing:.35px;font-size:15px;white-space:nowrap}.brand span{color:#8df0a8}.top-right{display:flex;align-items:center;gap:8px;min-width:0}.fullscreen-btn{width:34px;height:32px;flex:0 0 34px;padding:0;border:1px solid #496450;border-radius:8px;background:#20372a;color:#eaffdf;font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center}.status{font-size:10px}
 .status{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:6px}.dot{width:8px;height:8px;border-radius:50%;background:#e65b5b;display:inline-block}.dot.on{background:#55e28a;box-shadow:0 0 10px #55e28a}
-.giftbar{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;background:#030604;border:1px solid #344b3b;border-radius:12px;padding:8px 5px}.gift{min-width:0;text-align:center;font-size:10px;font-weight:800;color:#d9e8dd}.amed-gift{background:transparent!important;border:0!important;border-radius:0;padding:0}.amed-gift .gift b img{background:#000;border:0;border-radius:6px;object-fit:contain}.winner-video{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;background:transparent;z-index:8}.gift b{display:flex;align-items:center;justify-content:center;height:38px;line-height:1}.gift b img{width:36px;height:36px;object-fit:contain;display:block}.gift small{display:block;color:#a5b8aa;font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.giftbar{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;background:#030604;border:1px solid #344b3b;border-radius:12px;padding:8px 5px}.gift{min-width:0;text-align:center;font-size:10px;font-weight:800;color:#d9e8dd}.amed-gift{background:transparent!important;border:0!important;border-radius:0;padding:0}.amed-gift .gift b img{background:#000;border:0;border-radius:6px;object-fit:contain}.winner-video{display:none;position:absolute;top:8px;left:8px;right:auto;bottom:auto;width:200px;height:200px;max-width:38vw;max-height:38vw;object-fit:cover;object-position:center;background:#000;border:2px solid #d5e7d5;border-radius:12px;box-shadow:0 6px 24px #000b;z-index:9;pointer-events:none}.gift b{display:flex;align-items:center;justify-content:center;height:38px;line-height:1}.gift b img{width:36px;height:36px;object-fit:contain;display:block}.gift small{display:block;color:#a5b8aa;font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .arena-wrap{position:relative;border:2px solid #547a4c;border-radius:17px;overflow:hidden;background:#547b3e;box-shadow:0 12px 35px #0008;aspect-ratio:9/14;min-height:420px}.arena{position:absolute;inset:0;width:100%;height:100%;display:block}.arena canvas{display:block!important;width:100%!important;height:100%!important}.arena-title{position:absolute;z-index:3;top:10px;left:50%;transform:translateX(-50%);padding:6px 13px;border-radius:20px;background:#07110bdc;border:1px solid #88aa70;color:#eaffdf;font-weight:900;font-size:12px;white-space:nowrap;letter-spacing:1px}.round{position:absolute;z-index:3;top:10px;right:10px;background:#07110bdc;padding:6px 9px;border-radius:9px;font-size:11px;font-weight:800}
 .teams{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .team.score-card{padding:8px 4px;background:#111d17;border:1px solid var(--line);border-radius:11px;text-align:center;min-width:0}
@@ -69,6 +69,14 @@ const TEAM_CONFIG=[
  {id:'TS',name:'TS',emoji:'💗',color:'#7a1839',accent:'#5fc4ed',labelColor:'#74d5ff',aliases:['finger heart','kalp parmak','ts']},
  {id:'AMD',name:'AMED',emoji:'🎧',color:'#086b3d',accent:'#e63c49',labelColor:'#ff6872',aliases:['aferin','thumbs up','thumbsup','thumb up','like','well done','bravo','good job','nice','beğen','begen','music','sound','amd']}
 ];
+const TEAM_VIDEO_CONFIG={
+ BJK:{milestones:[{count:15,file:'besiktas_15.mp4'},{count:30,file:'besiktas_30.mp4'},{count:75,file:'besiktas_75.mp4'}],bombardment:'besiktas_bombardiman.mp4',champion:'sampiyon_besiktas.mp4'},
+ GS:{milestones:[{count:15,file:'galatasaray_15.mp4'},{count:30,file:'galatasaray_30.mp4'},{count:75,file:'galatasaray_75.mp4'}],bombardment:'galatasaray_bombardiman.mp4',champion:'sampiyon_galatasaray.mp4'},
+ FB:{milestones:[{count:15,file:'fenerbahce_15.mp4'},{count:30,file:'fenerbahce_30.mp4'},{count:75,file:'fenerbahce_75.mp4'}],bombardment:'fenerbahce_bombardiman.mp4',champion:'sampiyon_fenerbahce.mp4'},
+ TS:{milestones:[{count:15,file:'trabzonspor_15.mp4'},{count:30,file:'trabzonspor_30.mp4'},{count:75,file:'trabzonspor_75.mp4'}],bombardment:'trabzonspor_bombardiman.mp4',champion:'sampiyon_trabzonspor.mp4'},
+ AMD:{milestones:[{count:15,file:'amedspor_15.mp4'},{count:50,file:'Amedspor_50.mp4'},{count:75,file:'amedspor_75.mp4'}],bombardment:'amedspor_bombardiman.mp4',champion:'sampiyon_amedspor.mp4'}
+};
+let teamGiftTotals={BJK:0,GS:0,FB:0,TS:0,AMD:0},teamMilestonesPlayed=new Set(),teamVideoQueue=[],teamVideoPlaying=false,teamVideoRestoreMusic=false;
 const MAX_HP=100,SHOT_DAMAGE=10,BOMB_DAMAGE=20;
 const arena=document.getElementById('arena'),$=id=>document.getElementById(id);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x64884a);scene.fog=null;
@@ -355,9 +363,55 @@ function beginBombardment(data,teamId,who){
 function normalizeGiftName(value){
  return String(value||'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 }
+function enqueueTeamVideo(file,onDone){
+ if(!file)return;
+ teamVideoQueue.push({src:file,onDone});
+ processTeamVideoQueue();
+}
+function processTeamVideoQueue(){
+ if(teamVideoPlaying||!teamVideoQueue.length)return;
+ const job=teamVideoQueue.shift(),video=$('championVideo');
+ if(!video){job.onDone?.();processTeamVideoQueue();return;}
+ teamVideoPlaying=true;
+ if(backgroundMusic&&!backgroundMusic.paused){teamVideoRestoreMusic=true;backgroundMusic.volume=0.025;}
+ video.pause();video.onended=null;video.onerror=null;video.src=job.src;video.currentTime=0;video.style.display='block';
+ const finish=()=>{
+  if(!teamVideoPlaying)return;
+  video.onended=null;video.onerror=null;video.pause();video.removeAttribute('src');video.load();video.style.display='none';
+  teamVideoPlaying=false;
+  try{job.onDone?.();}catch(err){console.error('Video sonrası işlem hatası:',err);}
+  if(teamVideoQueue.length){processTeamVideoQueue();return;}
+  if(teamVideoRestoreMusic&&backgroundMusic&&!backgroundMusic.paused)backgroundMusic.volume=0.12;
+  teamVideoRestoreMusic=false;
+ };
+ video.onended=finish;
+ video.onerror=()=>{log(`Video yüklenemedi: ${job.src}`);finish();};
+ const p=video.play();
+ if(p&&typeof p.catch==='function')p.catch(err=>{log(`Video oynatılamadı: ${job.src}`);console.warn('Takım videosu oynatılamadı:',err);finish();});
+}
+function queueTeamMilestones(team,repeat){
+ const before=teamGiftTotals[team.id]||0,after=before+repeat;
+ teamGiftTotals[team.id]=after;
+ const config=TEAM_VIDEO_CONFIG[team.id];
+ for(const milestone of (config?.milestones||[])){
+  const key=`${team.id}:${milestone.count}`;
+  if(before<milestone.count&&after>=milestone.count&&!teamMilestonesPlayed.has(key)){
+   teamMilestonesPlayed.add(key);log(`🎬 ${team.name}: ${milestone.count} hediye hedefi tamamlandı!`);
+   enqueueTeamVideo(milestone.file);
+  }
+ }
+}
+function cancelTeamVideos(){
+ teamVideoQueue=[];
+ const video=$('championVideo');
+ if(video){video.pause();video.onended=null;video.onerror=null;video.removeAttribute('src');video.load();video.style.display='none';}
+ teamVideoPlaying=false;
+ if(teamVideoRestoreMusic&&backgroundMusic&&!backgroundMusic.paused)backgroundMusic.volume=0.12;
+ teamVideoRestoreMusic=false;
+}
 function handleGift(data){
  const gift=normalizeGiftName(data.giftName);
- const repeat=Math.max(1,Math.min(30,Number(data.repeatCount||1)));
+ const repeat=Math.max(1,Math.floor(Number(data.repeatCount||1)));
  const who=data.nickname||data.username||'İzleyici';
  const key=supporterKey(data);
  const isBombardment=gift.includes('bombard')||gift.includes('bomb')||gift.includes('bomba');
@@ -368,6 +422,8 @@ function handleGift(data){
    log(`⚠️ ${who}: Önce bir takıma hediye gönder; Bombardıman o takım adına çalışır.`);
    return;
   }
+  const source=tanks.find(t=>t.id===rememberedTeam);
+  if(source?.alive&&!bombardmentActive&&alive().some(t=>t.id!==rememberedTeam))enqueueTeamVideo(TEAM_VIDEO_CONFIG[rememberedTeam]?.bombardment);
   beginBombardment(data,rememberedTeam,who);
   return;
  }
@@ -382,24 +438,36 @@ function handleGift(data){
  rememberSupporterTeam(data,team.id);
  const source=tanks.find(t=>t.id===team.id);
  if(!source?.alive){log(`⚠️ ${who}, ${team.name} hediyesi gönderdi ama takım elenmiş.`);return;}
- queueGiftShots(source,repeat,who);
+ queueTeamMilestones(team,repeat);
+  queueGiftShots(source,repeat,who);
 }
 function playChampionVideo(champ){
- const videoFiles={BJK:'sampiyon_besiktas.mp4',FB:'sampiyon_fenerbahce.mp4',GS:'sampiyon_galatasaray.mp4',TS:'sampiyon_trabzonspor.mp4',AMD:'sampiyon_amedspor.mp4'};
- const video=$('championVideo');
  clearTimeout(roundTimer);
  $('winner').classList.remove('show','video-playing');
- video.pause();video.removeAttribute('src');video.load();
- video.src=videoFiles[champ.id]||'';
- video.style.display='block';
- video.onended=()=>{video.onended=null;resetRound();};
- video.onerror=()=>{video.onended=null;video.style.display='none';log('Şampiyonluk videosu yüklenemedi. Yeni tur 8 saniye içinde başlayacak.');clearTimeout(roundTimer);roundTimer=setTimeout(resetRound,8000);};
- const p=video.play();
- if(p&&typeof p.catch==='function')p.catch(()=>{video.onended=null;video.style.display='none';log('Şampiyonluk videosu oynatılamadı. Yeni tur 8 saniye içinde başlayacak.');clearTimeout(roundTimer);roundTimer=setTimeout(resetRound,8000);});
+ enqueueTeamVideo(TEAM_VIDEO_CONFIG[champ.id]?.champion,()=>resetRound());
 }
-function checkWinner(){const survivors=alive();if(survivors.length===1){const champ=survivors[0];if(!roundScored){roundScored=true;teamScores[champ.id]=(teamScores[champ.id]||0)+1;saveScores();renderTeams();} $('winnerTitle').textContent=`🏆 ${champ.name} KAZANDI!`;$('winnerText').textContent=`${champ.emoji} ${champ.name} son tank olarak ayakta kaldı.`;log(`🏆 TUR ${round}: ${champ.name} kazandı! Şampiyonluk videosu oynatılıyor.`);playChampionVideo(champ);}else if(!survivors.length){$('winnerTitle').textContent='BERABERE!';$('winnerText').textContent='Bütün tanklar elendi.';$('winner').classList.add('show');clearTimeout(roundTimer);roundTimer=setTimeout(resetRound,8000)}}
-function resetRound(){clearTimeout(roundTimer);const video=$('championVideo');if(video){video.pause();video.onended=null;video.onerror=null;video.removeAttribute('src');video.load();video.style.display='none';}round++;roundScored=false;$('roundLabel').textContent=`TUR ${round}`;$('winner').classList.remove('show','video-playing');freshTanks();log('Yeni tur başladı. Beş takım da 100 HP ile hazır!')}
-function freshTanks(){clearPendingGiftShots();giftShotQueue=[];giftQueueBusy=false;bombardmentActive=false;bombardmentState=null;for(const t of tanks){scene.remove(t.root);t.label?.remove()}tanks=TEAM_CONFIG.map((t,i)=>makeTank(t,i));projectiles.forEach(p=>{scene.remove(p.mesh);scene.remove(p.trail)});projectiles=[];effects.forEach(e=>scene.remove(e.object));effects=[];renderTeams()}
+function checkWinner(){
+ const survivors=alive();
+ if(survivors.length===1){
+  if(roundScored)return;
+  const champ=survivors[0];roundScored=true;teamScores[champ.id]=(teamScores[champ.id]||0)+1;saveScores();renderTeams();
+  $('winnerTitle').textContent=`🏆 ${champ.name} KAZANDI!`;$('winnerText').textContent=`${champ.emoji} ${champ.name} son tank olarak ayakta kaldı.`;
+  log(`🏆 TUR ${round}: ${champ.name} kazandı! Şampiyonluk videosu oynatılıyor.`);
+  playChampionVideo(champ);
+ }else if(!survivors.length){$('winnerTitle').textContent='BERABERE!';$('winnerText').textContent='Bütün tanklar elendi.';$('winner').classList.add('show');clearTimeout(roundTimer);roundTimer=setTimeout(resetRound,8000);}
+}
+function resetRound(){
+ clearTimeout(roundTimer);cancelTeamVideos();round++;roundScored=false;
+ $('roundLabel').textContent=`TUR ${round}`;$('winner').classList.remove('show','video-playing');
+ freshTanks();log('Yeni tur başladı. Beş takım da 100 HP ile hazır!');
+}
+function freshTanks(){
+ clearPendingGiftShots();giftShotQueue=[];giftQueueBusy=false;bombardmentActive=false;bombardmentState=null;
+ teamGiftTotals={BJK:0,GS:0,FB:0,TS:0,AMD:0};teamMilestonesPlayed.clear();
+ for(const t of tanks){scene.remove(t.root);t.label?.remove();}tanks=TEAM_CONFIG.map((t,i)=>makeTank(t,i));
+ projectiles.forEach(p=>{scene.remove(p.mesh);scene.remove(p.trail);});projectiles=[];
+ effects.forEach(e=>scene.remove(e.object));effects=[];renderTeams();
+}
 function update(dt){
  const living=alive();
 
@@ -613,7 +681,7 @@ if(backgroundMusic){
 }
 
 function connect(){const proto=location.protocol==='https:'?'wss':'ws';try{ws=new WebSocket(`${proto}://${location.host}`);ws.onopen=()=>{$('connectionDot').classList.add('on');$('connectionText').textContent='Sunucu bağlı'};ws.onclose=()=>{$('connectionDot').classList.remove('on');$('connectionText').textContent='Bağlantı bekleniyor';setTimeout(connect,4000)};ws.onerror=()=>ws.close();ws.onmessage=e=>{try{const d=JSON.parse(e.data);if(d.type==='status'){$('connectionDot').classList.toggle('on',!!d.tiktokConnected);$('connectionText').textContent=d.tiktokConnected?'TikTok LIVE bağlı':'TikTok LIVE bekleniyor'}else if(d.type==='gift')handleGift(d);else if(d.type==='gift_unpriced')handleGift({...d,repeatCount:1})}catch(err){console.error(err)}}}catch(e){console.error(e)}}
-$('demo').onclick=()=>{if(bombardmentActive){log('Bombardıman sürerken demo atışı yapılamaz.');return;}const source=alive()[Math.floor(Math.random()*alive().length)];if(source)queueGiftShots(source,1,'DEMO')};$('demoBombardment').onclick=()=>{if(bombardmentActive){log('Bombardıman zaten devam ediyor.');return;}const source=alive()[Math.floor(Math.random()*alive().length)];if(source)beginBombardment(null,source.id,'DEMO BOMBARDIMAN')};$('reset').onclick=()=>{clearTimeout(roundTimer);const video=$('championVideo');if(video){video.pause();video.onended=null;video.onerror=null;video.removeAttribute('src');video.load();video.style.display='none';}round=1;roundScored=false;for(const id of Object.keys(teamScores))teamScores[id]=0;saveScores();renderTeams();$('roundLabel').textContent='TUR 1';$('winner').classList.remove('show','video-playing');freshTanks();log('Tüm galibiyet puanları ve oyun sıfırlandı. Beş takım 100 HP ile hazır.')};$('nextRound').onclick=resetRound;
+$('demo').onclick=()=>{if(bombardmentActive){log('Bombardıman sürerken demo atışı yapılamaz.');return;}const source=alive()[Math.floor(Math.random()*alive().length)];if(source)queueGiftShots(source,1,'DEMO')};$('demoBombardment').onclick=()=>{if(bombardmentActive){log('Bombardıman zaten devam ediyor.');return;}const source=alive()[Math.floor(Math.random()*alive().length)];if(source)beginBombardment(null,source.id,'DEMO BOMBARDIMAN')};$('reset').onclick=()=>{clearTimeout(roundTimer);cancelTeamVideos();round=1;roundScored=false;for(const id of Object.keys(teamScores))teamScores[id]=0;saveScores();renderTeams();$('roundLabel').textContent='TUR 1';$('winner').classList.remove('show','video-playing');freshTanks();log('Tüm galibiyet puanları ve oyun sıfırlandı. Beş takım 100 HP ile hazır.')};$('nextRound').onclick=resetRound;
 const appRoot=document.querySelector('.app');
 function setFullscreenLayout(active){
  appRoot.classList.toggle('fullscreen-layout',active);
